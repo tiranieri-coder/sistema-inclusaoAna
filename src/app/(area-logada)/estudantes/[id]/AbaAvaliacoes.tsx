@@ -12,12 +12,13 @@ import { formatarTamanho } from "@/lib/estudantes/avaliacoes";
 import type { Avaliacao, DadosAvaliacoes } from "@/lib/estudantes/dados";
 import { abrirAvaliacao, excluirAvaliacao } from "../acoes-avaliacoes";
 import { FormularioAvaliacao } from "./FormularioAvaliacao";
+import { comGravacao } from "@/hooks/useTempoReal";
 
 const MSG_ABRIR = "Não foi possível abrir o arquivo agora. Tente de novo.";
 const MSG_EXCLUIR = "Não foi possível excluir agora. Tente de novo.";
 
 type FiltroAno = number | "todos";
-type Formulario = { modo: "novo" } | { modo: "editar"; id: string } | null;
+type Formulario = { modo: "novo" } | { modo: "editar"; id: string; registro: Avaliacao } | null;
 
 type Props = {
   alunoId: string;
@@ -63,7 +64,16 @@ export function AbaAvaliacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
   const areaMensagem = useRef<HTMLDivElement>(null);
 
   const doAno = ano === "todos" ? avaliacoes : avaliacoes.filter((a) => a.anoLetivo === ano);
-  const visiveis = disciplina ? doAno.filter((a) => a.disciplinaId === disciplina) : doAno;
+  const filtradas = disciplina ? doAno.filter((a) => a.disciplinaId === disciplina) : doAno;
+  // Tempo real: se outra pessoa excluir o registro que está sendo editado, o formulário
+  // continua no mesmo lugar (com o que foi digitado); a pessoa descobre só ao salvar.
+  const visiveis =
+    formulario?.modo === "editar" && !filtradas.some((a) => a.id === formulario.id)
+      ? [...filtradas, formulario.registro].sort(
+          (x, y) =>
+            y.anoLetivo - x.anoLetivo || y.trimestre - x.trimestre || y.dia.localeCompare(x.dia),
+        )
+      : filtradas;
 
   function anunciar(tipo: "sucesso" | "erro", texto: string) {
     setMensagem({ tipo, texto });
@@ -99,7 +109,7 @@ export function AbaAvaliacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
     dadosForm.set("alunoId", alunoId);
     dadosForm.set("id", a.id);
     try {
-      const r = await abrirAvaliacao(dadosForm);
+      const r = await comGravacao(() => abrirAvaliacao(dadosForm));
       if (r && r.ok) {
         if (janela && !janela.closed) {
           janela.opener = null;
@@ -127,7 +137,7 @@ export function AbaAvaliacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
     iniciarExclusao(async () => {
       let r;
       try {
-        r = await excluirAvaliacao(dadosForm);
+        r = await comGravacao(() => excluirAvaliacao(dadosForm));
       } catch {
         setErroExclusao(MSG_EXCLUIR);
         return;
@@ -142,7 +152,7 @@ export function AbaAvaliacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
     });
   }
 
-  const contador = `${visiveis.length} ${visiveis.length === 1 ? "avaliação" : "avaliações"}`;
+  const contador = `${filtradas.length} ${filtradas.length === 1 ? "avaliação" : "avaliações"}`;
   const formularioNovo = formulario?.modo === "novo";
 
   return (
@@ -253,7 +263,7 @@ export function AbaAvaliacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
                 aoAbrir={() => abrir(a)}
                 aoEditar={() => {
                   setMensagem(null);
-                  setFormulario({ modo: "editar", id: a.id });
+                  setFormulario({ modo: "editar", id: a.id, registro: a });
                 }}
                 aoExcluir={() => {
                   setMensagem(null);

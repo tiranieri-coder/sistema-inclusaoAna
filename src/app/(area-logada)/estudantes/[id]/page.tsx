@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AvisoDaUrl } from "@/components/AvisoDaUrl";
+import { TempoReal } from "@/components/TempoReal";
 import { Abas } from "@/components/ui/Abas";
 import { Aviso } from "@/components/ui/Aviso";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
@@ -17,6 +18,7 @@ import {
 import { enderecoDaLista, lerFiltros, montarQuery } from "@/lib/estudantes/filtros";
 import { textoAnoTurma } from "@/lib/estudantes/tipos";
 import { FormularioEstudante } from "../FormularioEstudante";
+import { assinatura } from "../assinatura";
 import { LinkVoltar } from "../LinkVoltar";
 import { AbaAdaptacoes } from "./AbaAdaptacoes";
 import { AbaAvaliacoes } from "./AbaAvaliacoes";
@@ -27,6 +29,16 @@ export const metadata: Metadata = { title: "Ficha do estudante" };
 // O layout da área logada omite esta página para quem não está liberado.
 // Toda página em (area-logada) precisa desta linha (ver o layout).
 export const instant = false;
+
+/**
+ * Tempo real: cada aba ouve as tabelas dela mais as do cabeçalho (alunos e
+ * aluno_matriculas), sempre filtrando pelo estudante desta ficha. Um só ouvinte por
+ * tela (o da aba aberta): no máximo um anúncio por atualização.
+ */
+const CABECALHO = ["alunos", "aluno_matriculas"];
+const TABELAS_DADOS = [...CABECALHO, "aluno_deficiencias", "anos_series", "deficiencias"];
+const TABELAS_ADAPTACOES = [...CABECALHO, "adaptacoes", "disciplinas"];
+const TABELAS_AVALIACOES = [...CABECALHO, "avaliacoes", "disciplinas"];
 
 type NomeAba = "dados" | "adaptacoes" | "avaliacoes";
 const ABAS: NomeAba[] = ["dados", "adaptacoes", "avaliacoes"];
@@ -136,10 +148,10 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
 
       {aba === "dados" && <AbaDados ficha={ficha} filtros={filtrosDaLista} />}
       {aba === "adaptacoes" && (
-        <ConteudoAdaptacoes alunoId={estudante.id} anoLetivo={estudante.anoLetivo} />
+        <ConteudoAdaptacoes ficha={ficha} />
       )}
       {aba === "avaliacoes" && (
-        <ConteudoAvaliacoes alunoId={estudante.id} anoLetivo={estudante.anoLetivo} />
+        <ConteudoAvaliacoes ficha={ficha} />
       )}
     </div>
   );
@@ -153,6 +165,12 @@ async function AbaDados({ ficha, filtros }: { ficha: Ficha; filtros: string }) {
   const { estudante } = ficha;
   return (
     <section aria-labelledby="titulo-dados" className="flex flex-col gap-6">
+      <TempoReal
+        tabelas={TABELAS_DADOS}
+        alunoId={estudante.id}
+        assinatura={assinatura({ ficha, opcoes: opcoes.dados })}
+        mensagem="A ficha foi atualizada."
+      />
       <h2 id="titulo-dados" className="text-xl font-bold text-texto">
         Dados
       </h2>
@@ -185,31 +203,53 @@ async function AbaDados({ ficha, filtros }: { ficha: Ficha; filtros: string }) {
   );
 }
 
-async function ConteudoAdaptacoes({ alunoId, anoLetivo }: { alunoId: string; anoLetivo: number }) {
+async function ConteudoAdaptacoes({ ficha }: { ficha: Ficha }) {
+  const { id: alunoId, anoLetivo } = ficha.estudante;
   const resultado = await carregarAdaptacoes(alunoId);
   if (resultado.situacao === "sem-acesso") return null;
   if (resultado.situacao === "erro") return <ErroAoCarregar />;
   return (
-    <AbaAdaptacoes
-      key={alunoId}
-      alunoId={alunoId}
-      anoLetivoEstudante={anoLetivo}
-      dados={resultado.dados}
-    />
+    <>
+      <TempoReal
+        tabelas={TABELAS_ADAPTACOES}
+        alunoId={alunoId}
+        assinatura={assinatura({ cabecalho: ficha.estudante, dados: resultado.dados })}
+        mensagem="A ficha foi atualizada."
+      />
+      <AbaAdaptacoes
+        key={alunoId}
+        alunoId={alunoId}
+        anoLetivoEstudante={anoLetivo}
+        dados={resultado.dados}
+      />
+    </>
   );
 }
 
-async function ConteudoAvaliacoes({ alunoId, anoLetivo }: { alunoId: string; anoLetivo: number }) {
+async function ConteudoAvaliacoes({ ficha }: { ficha: Ficha }) {
+  const { id: alunoId, anoLetivo } = ficha.estudante;
   const resultado = await carregarAvaliacoes(alunoId);
   if (resultado.situacao === "sem-acesso") return null;
   if (resultado.situacao === "erro") return <ErroAoCarregar />;
   return (
-    <AbaAvaliacoes
-      key={alunoId}
-      alunoId={alunoId}
-      anoLetivoEstudante={anoLetivo}
-      dados={resultado.dados}
-    />
+    <>
+      <TempoReal
+        tabelas={TABELAS_AVALIACOES}
+        alunoId={alunoId}
+        assinatura={assinatura({
+          cabecalho: ficha.estudante,
+          numero: ficha.numeroAvaliacoes,
+          dados: resultado.dados,
+        })}
+        mensagem="A ficha foi atualizada."
+      />
+      <AbaAvaliacoes
+        key={alunoId}
+        alunoId={alunoId}
+        anoLetivoEstudante={anoLetivo}
+        dados={resultado.dados}
+      />
+    </>
   );
 }
 

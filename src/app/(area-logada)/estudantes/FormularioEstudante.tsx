@@ -23,6 +23,12 @@ import {
   salvarEstudante,
   type RespostaEstudante,
 } from "./acoes";
+import { comGravacao } from "@/hooks/useTempoReal";
+
+/** Comparação dos campos (as necessidades em qualquer ordem). */
+function chaveDosCampos(c: CamposEstudante) {
+  return JSON.stringify({ ...c, necessidades: [...c.necessidades].sort() });
+}
 
 const MSG_CONFIRA = "Confira os campos marcados.";
 const MSG_CONEXAO = "Não foi possível salvar agora. Tente de novo.";
@@ -64,6 +70,13 @@ export function FormularioEstudante({
   const prefixo = useId();
   const idDe = (campo: CampoEstudante) => `${prefixo}-${campo}`;
   const [campos, setCampos] = useState<CamposEstudante>(inicial);
+  // Tempo real: quando os dados chegam de novo do servidor (outra pessoa mudou), o
+  // formulário acompanha só se a pessoa não tiver mexido nele; o que ela digitou fica.
+  const [base, setBase] = useState<CamposEstudante>(inicial);
+  if (chaveDosCampos(inicial) !== chaveDosCampos(base)) {
+    setBase(inicial);
+    if (chaveDosCampos(campos) === chaveDosCampos(base)) setCampos(inicial);
+  }
   const [erros, setErros] = useState<ErrosEstudante>({});
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -98,7 +111,9 @@ export function FormularioEstudante({
       let resposta: RespostaEstudante | undefined;
       try {
         resposta =
-          modo === "novo" ? await cadastrarEstudante(dados) : await salvarEstudante(dados);
+          modo === "novo"
+            ? await comGravacao(() => cadastrarEstudante(dados))
+            : await comGravacao(() => salvarEstudante(dados));
       } catch {
         mostrarErros(MSG_CONEXAO);
         return;

@@ -11,12 +11,13 @@ import { useParametroNaUrl } from "@/hooks/useParametroNaUrl";
 import type { Adaptacao, DadosAdaptacoes } from "@/lib/estudantes/dados";
 import { excluirAdaptacao } from "../acoes";
 import { FormularioAdaptacao } from "./FormularioAdaptacao";
+import { comGravacao } from "@/hooks/useTempoReal";
 
 const MSG_CONEXAO = "Não foi possível salvar agora. Tente de novo.";
 const PARAMETRO_ANO = "ano_letivo";
 
 type Filtro = number | "todos";
-type Formulario = { modo: "novo" } | { modo: "editar"; id: string } | null;
+type Formulario = { modo: "novo" } | { modo: "editar"; id: string; registro: Adaptacao } | null;
 
 type Props = {
   alunoId: string;
@@ -50,8 +51,14 @@ export function AbaAdaptacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
   const [excluindo, iniciarExclusao] = useTransition();
   const areaMensagem = useRef<HTMLDivElement>(null);
 
-  const visiveis =
+  const filtradas =
     filtro === "todos" ? adaptacoes : adaptacoes.filter((a) => a.anoLetivo === filtro);
+  // Tempo real: se outra pessoa excluir o registro que está sendo editado, o formulário
+  // continua no mesmo lugar (com o que foi digitado); a pessoa descobre só ao salvar.
+  const visiveis =
+    formulario?.modo === "editar" && !filtradas.some((a) => a.id === formulario.id)
+      ? [...filtradas, formulario.registro].sort((x, y) => y.dia.localeCompare(x.dia))
+      : filtradas;
 
   function anunciar(texto: string) {
     setMensagem(texto);
@@ -79,7 +86,7 @@ export function AbaAdaptacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
     iniciarExclusao(async () => {
       let r;
       try {
-        r = await excluirAdaptacao(dadosForm);
+        r = await comGravacao(() => excluirAdaptacao(dadosForm));
       } catch {
         setErroExclusao(MSG_CONEXAO);
         return;
@@ -174,7 +181,7 @@ export function AbaAdaptacoes({ alunoId, anoLetivoEstudante, dados }: Props) {
                 adaptacao={a}
                 aoEditar={() => {
                   setMensagem(null);
-                  setFormulario({ modo: "editar", id: a.id });
+                  setFormulario({ modo: "editar", id: a.id, registro: a });
                 }}
                 aoExcluir={() => {
                   setMensagem(null);

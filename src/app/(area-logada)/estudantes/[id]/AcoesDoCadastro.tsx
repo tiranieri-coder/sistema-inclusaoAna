@@ -7,6 +7,7 @@ import { Cartao } from "@/components/ui/Cartao";
 import { CampoTexto } from "@/components/ui/CampoTexto";
 import { JanelaConfirmacao } from "@/components/ui/JanelaConfirmacao";
 import { alterarArquivamento, excluirEstudante, type Resposta } from "../acoes";
+import { comGravacao } from "@/hooks/useTempoReal";
 
 const MSG_CONEXAO = "Não foi possível salvar agora. Tente de novo.";
 type Props = {
@@ -34,7 +35,7 @@ export function AcoesDoCadastro({ estudanteId, nome, ativo, numeroAvaliacoes, fi
 
 async function chamar(acao: (f: FormData) => Promise<Resposta>, dados: FormData) {
   try {
-    return (await acao(dados)) ?? null;
+    return (await comGravacao(() => acao(dados))) ?? null;
   } catch {
     return { ok: false as const, mensagem: MSG_CONEXAO };
   }

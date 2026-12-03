@@ -32,6 +32,7 @@ import {
   salvarAvaliacao,
   type RespostaAvaliacao,
 } from "../acoes-avaliacoes";
+import { comGravacao } from "@/hooks/useTempoReal";
 
 const MSG_CONFIRA = "Confira os campos marcados.";
 const MSG_ENVIAR = "Não foi possível enviar agora. Tente de novo.";
@@ -191,7 +192,7 @@ export function FormularioAvaliacao({
     // Next só despacha a próxima depois que a anterior termina de ser aplicada.
     try {
       if (edicao) {
-        const r = await salvarAvaliacao(dados);
+        const r = await comGravacao(() => salvarAvaliacao(dados));
         if (!r) return;
         if (r.ok) aoSalvar(r.mensagem, r.anoLetivo);
         else mostrarErros(r.mensagem, r.erros);
@@ -200,18 +201,18 @@ export function FormularioAvaliacao({
 
       setAnuncio("Enviando o arquivo…");
       setProgresso(0);
-      const preparo = await prepararEnvio(dados);
-      if (!preparo.ok) {
-        mostrarErros(preparo.mensagem, preparo.erros);
-        return;
-      }
-      const envio = await subirArquivo(preparo.urlEnvio, arquivo as File, tipo, setProgresso);
-      if (envio !== "ok") {
-        mostrarErros(envio === "rede" ? MSG_ENVIAR : MSG_RECUSADO);
-        return;
-      }
-      dados.set("caminho", preparo.caminho);
-      const r: RespostaAvaliacao = await confirmarEnvio(dados);
+      // As três etapas (preparo, envio do arquivo, confirmação) numa gravação só: a busca
+      // do tempo real espera o envio inteiro terminar, e não dispara entre uma etapa e outra.
+      const r = await comGravacao(async (): Promise<RespostaAvaliacao> => {
+        const preparo = await prepararEnvio(dados);
+        if (!preparo.ok) return preparo;
+        const envio = await subirArquivo(preparo.urlEnvio, arquivo as File, tipo, setProgresso);
+        if (envio !== "ok") {
+          return { ok: false, mensagem: envio === "rede" ? MSG_ENVIAR : MSG_RECUSADO };
+        }
+        dados.set("caminho", preparo.caminho);
+        return confirmarEnvio(dados);
+      });
       if (!r) return;
       if (r.ok) aoSalvar(r.mensagem, r.anoLetivo);
       else mostrarErros(r.mensagem, r.erros);

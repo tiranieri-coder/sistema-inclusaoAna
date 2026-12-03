@@ -2,12 +2,13 @@
 
 import { useFormStatus } from "react-dom";
 import { sair } from "@/app/entrar/acoes";
+import { encerrarTempoReal } from "@/hooks/useTempoReal";
 import { Botao } from "./ui/Botao";
 
-/** "Sair": encerra a sessão no servidor e volta para /entrar. */
+/** "Sair": fecha os canais de tempo real, encerra a sessão no servidor e volta para /entrar. */
 export function BotaoSair({ sobreAzul = false }: { sobreAzul?: boolean }) {
   return (
-    <form action={sair}>
+    <form action={sair} onSubmit={() => encerrarTempoReal()}>
       <Interno sobreAzul={sobreAzul} />
     </form>
   );

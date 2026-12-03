@@ -1,6 +1,6 @@
 # Opus – Front-end
 
-**Situação:** O1, O2, O3 e O5 aceitas em 03/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
+**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
@@ -8,7 +8,7 @@
 - ✅ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ✅ O5 — Aba Avaliações (upload de PDF/imagem) (aceita em 03/12/2026, depois de uma devolução)
-- 🔨 O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (despachada em 03/12/2026; especificação em `docs/tarefas/O6.md`)
+- ✅ O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (aceita em 03/12/2026, depois de uma devolução)
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
 
@@ -32,6 +32,7 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 - Toda gravação: Server Action em `src/app/(area-logada)/estudantes/acoes.ts`, com `obterAcesso()` antes, validação de novo no servidor e `revalidatePath("/estudantes", "layout")` depois.
 - Arquivos (O5): o arquivo vai direto do navegador ao Storage por URL assinada de envio; o caminho é montado só no servidor; a confirmação confere o objeto real (tamanho, tipo e primeiros bytes) antes de gravar a linha. Tipos e limite só em `src/lib/estudantes/avaliacoes.ts`.
 - Numa Server Action, não ler só parte do corpo de um `fetch` e cancelar: a ação travou. Pedir com `Range` e ler com `arrayBuffer()`.
+- Tempo real (O6): `<TempoReal tabelas=[…] alunoId? assinatura mensagem />` em cada tela; nova aba = trocar a lista de tabelas. Toda gravação da tela vai dentro de `comGravacao(…)` (de `src/hooks/useTempoReal.ts`), para a atualização esperar a gravação terminar. O cliente do navegador só lê o token do cookie; quem renova é o `proxy.ts`.
 - O Next 16 guarda a página anterior escondida no documento: testes automáticos precisam filtrar elementos visíveis.
 - Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
 

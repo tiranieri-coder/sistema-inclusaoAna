@@ -17,6 +17,7 @@ import {
 } from "@/lib/estudantes/adaptacoes";
 import type { Adaptacao, Disciplina } from "@/lib/estudantes/dados";
 import { salvarAdaptacao, type RespostaAdaptacao } from "../acoes";
+import { comGravacao } from "@/hooks/useTempoReal";
 
 const MSG_CONFIRA = "Confira os campos marcados.";
 const MSG_CONEXAO = "Não foi possível salvar agora. Tente de novo.";
@@ -100,7 +101,7 @@ export function FormularioAdaptacao({
     iniciar(async () => {
       let r: RespostaAdaptacao | undefined;
       try {
-        r = await salvarAdaptacao(dados);
+        r = await comGravacao(() => salvarAdaptacao(dados));
       } catch {
         mostrarErros(MSG_CONEXAO);
         return;
