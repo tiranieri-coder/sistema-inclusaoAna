@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { Carregando } from "./Carregando";
 
-type Variante = "primario" | "secundario" | "destrutivo";
+type Variante = "primario" | "secundario" | "destrutivo" | "perigoSecundario";
 
 const estilos: Record<Variante, string> = {
   primario:
@@ -10,6 +10,9 @@ const estilos: Record<Variante, string> = {
     "bg-branco text-azul border-azul hover:bg-azul-claro",
   destrutivo:
     "bg-vermelho text-branco border-vermelho hover:bg-vermelho-escuro hover:border-vermelho-escuro",
+  /** Ação de perigo que só abre uma confirmação (ex.: "Excluir" numa lista). */
+  perigoSecundario:
+    "bg-branco text-vermelho-escuro border-vermelho hover:bg-vermelho-claro",
 };
 
 export const classesBotao = (variante: Variante = "primario", extra = "") =>
@@ -21,7 +24,7 @@ export const classesBotao = (variante: Variante = "primario", extra = "") =>
     extra,
   ].join(" ");
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+type Props = ComponentProps<"button"> & {
   variante?: Variante;
   /** Mostra o indicador e desativa o botão enquanto a ação acontece. */
   ocupado?: boolean;

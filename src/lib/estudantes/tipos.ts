@@ -19,6 +19,9 @@ export const ETAPAS: { valor: Etapa; rotulo: string }[] = [
 
 export type Necessidade = { id: string; nome: string };
 
+/** Necessidade ligada a um estudante; `ativa = false` se foi desativada no catálogo. */
+export type NecessidadeDoEstudante = Necessidade & { ativa: boolean };
+
 export type AnoSerie = { id: string; nome: string; etapa: Etapa | null; ordem: number };
 
 export type Estudante = {
@@ -32,7 +35,7 @@ export type Estudante = {
   turma: string;
   anoLetivo: number;
   ativo: boolean;
-  necessidades: Necessidade[];
+  necessidades: NecessidadeDoEstudante[];
 };
 
 export type DadosLista = {

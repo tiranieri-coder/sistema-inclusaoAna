@@ -1,6 +1,6 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentProps } from "react";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
+type Props = Omit<ComponentProps<"input">, "id"> & {
   rotulo: string;
   /** Mensagem de erro do campo; quando presente, o campo fica marcado como inválido. */
   erro?: string;

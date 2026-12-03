@@ -1,11 +1,11 @@
 # Opus – Front-end
 
-**Situação:** O1 aceita em 03/12/2026. O2 aceita em 03/12/2026. O3 despachada em 03/12/2026 (especificação em `docs/tarefas/O3.md`).
+**Situação:** O1 e O2 aceitas em 03/12/2026. O3 aceita em 03/12/2026 (depois de uma devolução). Próxima: O4, quando o Orquestrador despachar.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
 - ✅ O2 — Lista de estudantes com busca e filtros
-- 🔨 O3 — Ficha do estudante: abas Dados e Adaptações
+- ✅ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
 - ⏳ O6 — Tempo real em todas as abas
@@ -29,6 +29,8 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 ## Lembretes técnicos
 - Toda página em `src/app/(area-logada)/` precisa de `export const instant = false`.
 - Toda leitura de dados chama `obterAcesso()` antes de consultar (ver `src/lib/estudantes/dados.ts`).
+- Toda gravação: Server Action em `src/app/(area-logada)/estudantes/acoes.ts`, com `obterAcesso()` antes, validação de novo no servidor e `revalidatePath("/estudantes", "layout")` depois.
+- O Next 16 guarda a página anterior escondida no documento: testes automáticos precisam filtrar elementos visíveis.
 - Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
 
 ## Regras

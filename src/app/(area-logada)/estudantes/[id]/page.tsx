@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import { AvisoDaUrl } from "@/components/AvisoDaUrl";
+import { Abas } from "@/components/ui/Abas";
 import { Aviso } from "@/components/ui/Aviso";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
 import { Cartao } from "@/components/ui/Cartao";
 import { Carregando } from "@/components/ui/Carregando";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-import { carregarEstudante } from "@/lib/estudantes/dados";
-import { enderecoDaLista, lerFiltros } from "@/lib/estudantes/filtros";
+import {
+  carregarAdaptacoes,
+  carregarFicha,
+  carregarOpcoesCadastro,
+  type Ficha,
+} from "@/lib/estudantes/dados";
+import { enderecoDaLista, lerFiltros, montarQuery } from "@/lib/estudantes/filtros";
 import { textoAnoTurma } from "@/lib/estudantes/tipos";
+import { FormularioEstudante } from "../FormularioEstudante";
+import { LinkVoltar } from "../LinkVoltar";
+import { AbaAdaptacoes } from "./AbaAdaptacoes";
+import { AcoesDoCadastro } from "./AcoesDoCadastro";
 
 export const metadata: Metadata = { title: "Ficha do estudante" };
 
@@ -16,7 +26,18 @@ export const metadata: Metadata = { title: "Ficha do estudante" };
 // Toda página em (area-logada) precisa desta linha (ver o layout).
 export const instant = false;
 
-/** Ficha mínima. As abas (dados, adaptações, PAEE...) chegam na O3. */
+type NomeAba = "dados" | "adaptacoes";
+
+const AVISOS = {
+  cadastrado: { tipo: "sucesso", texto: "Estudante cadastrado." },
+  "cadastrado-sem-necessidades": {
+    tipo: "atencao",
+    texto:
+      "Estudante cadastrado, mas as necessidades não foram salvas. Marque-as de novo e salve.",
+  },
+} as const;
+
+/** Ficha do estudante: abas "Dados" e "Adaptações" (a aba aberta fica no endereço). */
 export default function PaginaFicha({ params, searchParams }: PageProps<"/estudantes/[id]">) {
   return (
     <Suspense
@@ -26,16 +47,18 @@ export default function PaginaFicha({ params, searchParams }: PageProps<"/estuda
         </div>
       }
     >
-      <Ficha params={params} searchParams={searchParams} />
+      <ConteudoFicha params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Ficha({ params, searchParams }: PageProps<"/estudantes/[id]">) {
+async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[id]">) {
   const [{ id }, parametros] = await Promise.all([params, searchParams]);
-  // Os filtros da lista vêm junto na URL da ficha, para voltar à mesma lista.
+  // Os filtros da lista viajam na URL da ficha, para voltar à mesma lista.
+  const filtrosDaLista = montarQuery(lerFiltros(parametros));
   const voltar = enderecoDaLista(lerFiltros(parametros));
-  const resultado = await carregarEstudante(id);
+  const aba: NomeAba = parametros.aba === "adaptacoes" ? "adaptacoes" : "dados";
+  const resultado = await carregarFicha(id);
 
   if (resultado.situacao === "sem-acesso") return null;
 
@@ -52,100 +75,127 @@ async function Ficha({ params, searchParams }: PageProps<"/estudantes/[id]">) {
     );
   }
 
-  const estudante = resultado.dados;
+  const ficha = resultado.dados;
 
-  if (!estudante) {
+  if (!ficha) {
     return (
       <div className="flex flex-col items-start gap-6">
         <LinkVoltar href={voltar} />
         <Cartao className="flex w-full flex-col gap-3">
           <h1 className="text-2xl font-bold text-texto">Estudante não encontrado</h1>
-          <p className="text-texto">
-            Confira o endereço ou procure o estudante na lista.
-          </p>
+          <p className="text-texto">Confira o endereço ou procure o estudante na lista.</p>
         </Cartao>
       </div>
     );
   }
 
+  const { estudante } = ficha;
+  const enderecoDaAba = (nome: NomeAba) => {
+    const p = new URLSearchParams(filtrosDaLista);
+    if (nome !== "dados") p.set("aba", nome);
+    const q = p.toString();
+    return q ? `/estudantes/${estudante.id}?${q}` : `/estudantes/${estudante.id}`;
+  };
+
   return (
-    <div className="flex flex-col items-start gap-6">
-      <LinkVoltar href={voltar} />
+    <div className="flex flex-col gap-6">
+      <div>
+        <LinkVoltar href={voltar} />
+      </div>
+      <AvisoDaUrl avisos={AVISOS} />
 
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold break-words text-texto sm:text-3xl">
           {estudante.nome}
         </h1>
-        {!estudante.ativo && (
-          <div>
-            <Etiqueta tipo="arquivado">Arquivado</Etiqueta>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-lg text-texto-suave">{textoAnoTurma(estudante)}</p>
+          {!estudante.ativo && <Etiqueta tipo="arquivado">Arquivado</Etiqueta>}
+        </div>
       </div>
 
-      <Cartao className="w-full">
-        <dl className="grid gap-5 sm:grid-cols-2">
-          <Item rotulo="Ano/série e turma">{textoAnoTurma(estudante)}</Item>
-          <Item rotulo="Ano letivo">{estudante.anoLetivo}</Item>
-          <Item rotulo="Necessidades" largo>
-            {estudante.necessidades.length > 0 ? (
-              <ul role="list" className="flex flex-wrap gap-2">
-                {estudante.necessidades.map((n) => (
-                  <li key={n.id}>
-                    <Etiqueta>{n.nome}</Etiqueta>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="text-texto-suave">Sem necessidade cadastrada</span>
-            )}
-          </Item>
-        </dl>
+      <Abas
+        rotulo="Partes da ficha"
+        abas={[
+          { rotulo: "Dados", href: enderecoDaAba("dados"), atual: aba === "dados" },
+          {
+            rotulo: "Adaptações",
+            href: enderecoDaAba("adaptacoes"),
+            atual: aba === "adaptacoes",
+          },
+        ]}
+      />
+
+      {aba === "dados" ? (
+        <AbaDados ficha={ficha} filtros={filtrosDaLista} />
+      ) : (
+        <ConteudoAdaptacoes alunoId={estudante.id} anoLetivo={estudante.anoLetivo} />
+      )}
+    </div>
+  );
+}
+
+async function AbaDados({ ficha, filtros }: { ficha: Ficha; filtros: string }) {
+  const opcoes = await carregarOpcoesCadastro();
+  if (opcoes.situacao === "sem-acesso") return null;
+  if (opcoes.situacao === "erro") return <ErroAoCarregar />;
+
+  const { estudante } = ficha;
+  return (
+    <section aria-labelledby="titulo-dados" className="flex flex-col gap-6">
+      <h2 id="titulo-dados" className="text-xl font-bold text-texto">
+        Dados
+      </h2>
+      <Cartao>
+        <FormularioEstudante
+          key={estudante.id}
+          modo="edicao"
+          estudanteId={estudante.id}
+          inicial={{
+            nome: estudante.nome,
+            anoSerieId: estudante.anoSerieId,
+            turma: estudante.turma,
+            anoLetivo: String(estudante.anoLetivo),
+            necessidades: estudante.necessidades.map((n) => n.id),
+            observacoes: ficha.observacoes ?? "",
+          }}
+          opcoes={opcoes.dados}
+          atual={{ anoSerieId: estudante.anoSerieId, necessidades: estudante.necessidades }}
+          filtros={filtros}
+        />
       </Cartao>
-
-      <div className="w-full">
-        <Aviso tipo="atencao">As outras informações deste estudante chegam em breve.</Aviso>
-      </div>
-    </div>
+      <AcoesDoCadastro
+        estudanteId={estudante.id}
+        nome={estudante.nome}
+        ativo={estudante.ativo}
+        temAvaliacoes={ficha.temAvaliacoes}
+        filtros={filtros}
+      />
+    </section>
   );
 }
 
-function Item({
-  rotulo,
-  largo = false,
-  children,
-}: {
-  rotulo: string;
-  largo?: boolean;
-  children: React.ReactNode;
-}) {
+async function ConteudoAdaptacoes({ alunoId, anoLetivo }: { alunoId: string; anoLetivo: number }) {
+  const resultado = await carregarAdaptacoes(alunoId);
+  if (resultado.situacao === "sem-acesso") return null;
+  if (resultado.situacao === "erro") return <ErroAoCarregar />;
   return (
-    <div className={`flex flex-col gap-1 ${largo ? "sm:col-span-2" : ""}`}>
-      <dt className="text-sm font-semibold text-texto-suave">{rotulo}</dt>
-      <dd className="text-lg text-texto">{children}</dd>
-    </div>
+    <AbaAdaptacoes
+      key={alunoId}
+      alunoId={alunoId}
+      anoLetivoEstudante={anoLetivo}
+      dados={resultado.dados}
+    />
   );
 }
 
-function LinkVoltar({ href }: { href: string }) {
+function ErroAoCarregar() {
   return (
-    <Link
-      href={href}
-      className="inline-flex min-h-11 items-center gap-2 font-semibold text-azul underline underline-offset-4 hover:text-azul-escuro"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-5"
-      >
-        <path d="M12 5 7 10l5 5" />
-      </svg>
-      Voltar para a lista
-    </Link>
+    <div className="flex flex-col items-start gap-4">
+      <Aviso tipo="erro" anunciar>
+        Não foi possível carregar esta parte da ficha. Tente de novo.
+      </Aviso>
+      <BotaoTentarDeNovo />
+    </div>
   );
 }

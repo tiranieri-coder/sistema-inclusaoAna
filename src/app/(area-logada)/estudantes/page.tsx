@@ -4,7 +4,9 @@ import { Aviso } from "@/components/ui/Aviso";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
 import { Cartao } from "@/components/ui/Cartao";
 import { Carregando } from "@/components/ui/Carregando";
+import { AvisoDaUrl } from "@/components/AvisoDaUrl";
 import { carregarListaDeEstudantes } from "@/lib/estudantes/dados";
+import { LinkCadastrar, LinkCadastrarSemFiltros } from "./LinkCadastrar";
 import { ListaEstudantes } from "./ListaEstudantes";
 
 export const metadata: Metadata = { title: "Estudantes" };
@@ -16,7 +18,15 @@ export const instant = false;
 export default function PaginaEstudantes() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-texto sm:text-3xl">Estudantes</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold text-texto sm:text-3xl">Estudantes</h1>
+        <Suspense fallback={<LinkCadastrarSemFiltros />}>
+          <LinkCadastrar />
+        </Suspense>
+      </div>
+      <Suspense fallback={null}>
+        <AvisoDaUrl avisos={{ excluido: { tipo: "sucesso", texto: "Estudante excluído." } }} />
+      </Suspense>
 
       <Suspense
         fallback={
@@ -58,6 +68,7 @@ async function ConteudoDaLista() {
         <p className="max-w-sm text-texto-suave">
           Quando um estudante for cadastrado, ele aparece aqui.
         </p>
+        <LinkCadastrarSemFiltros />
       </Cartao>
     );
   }
