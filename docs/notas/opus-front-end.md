@@ -1,0 +1,36 @@
+# Opus – Front-end
+
+**Situação:** O1 aceita em 03/12/2026. Próxima: O2, depois que a B2 e a B3 (tipos) forem aceitas.
+
+## Telas e componentes
+- ✅ O1 — Layout base com a identidade visual + login
+- ⏳ O2 — Lista de estudantes com busca e filtros
+- ⏳ O3 — Ficha do estudante: abas Dados e Adaptações
+- ⏳ O4 — Abas PAEE, PEI e Estudos de caso
+- ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
+- ⏳ O6 — Tempo real em todas as abas
+- ⏳ O7 — Aba Competências (Fase 3)
+- ⏳ O8 — Aba Relatórios com PDF (Fase 3)
+
+## Padrão visual
+- **Branco**: fundo principal
+- **Azul**: cor primária (cabeçalho, botões principais, links)
+- **Amarelo**: destaques e avisos, sempre como fundo com texto escuro
+- **Vermelho**: alertas e ações destrutivas, com moderação
+- Contraste mínimo WCAG AA
+- Linguagem simples na interface, sem jargão técnico
+
+## Responsividade
+Testar sempre em 375 px (celular), 768 px (tablet) e 1280 px (desktop).
+
+## Tempo real
+Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro meio aparece sem recarregar a página.
+
+## Regras
+- Edita apenas `src/app`, `src/components`, `src/lib`, `src/hooks` e estilos
+- Usa só os tipos de `src/types/database.ts`; não inventa tabela nem coluna
+- Não faz commit nem push (quem faz é o Orquestrador)
+- Só dados fictícios em telas, prints e testes
+- Nenhuma chave `service_role` no front
+
+Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida

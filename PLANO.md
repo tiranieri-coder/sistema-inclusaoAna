@@ -1,0 +1,150 @@
+# PLANO — Plataforma de Inclusão (AEE · Colégio Ranieri)
+
+> Mantido pelo **Orquestrador**. Atualizado a cada entrega.
+> Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida · ⛔ bloqueada (depende do usuário)
+
+**Fase atual:** 1 — Fundação
+**Tarefas aceitas:** 6 de 24 (25%)
+**Último deploy:** nenhum ainda (prévia local em http://localhost:3000)
+**Última atualização:** 03/12/2026
+
+---
+
+## 1. Como trabalhamos
+
+- O Orquestrador **não escreve código de produção**: planeja, delega, revisa, testa e registra.
+- O **contrato de dados** (tabelas, colunas, tipos TypeScript) é definido pelo back-end primeiro. O front só consome o que já foi aceito.
+- **Commits são feitos só pelo Orquestrador**, depois de aceitar a entrega. Os agentes não fazem `git commit` nem `git push`.
+- Nada de dados reais em seeds, prints, testes ou prévia: **apenas dados fictícios**.
+- Mudança destrutiva no banco (drop de tabela/coluna, reset) só com confirmação do usuário.
+
+### Quem edita o quê (para não haver dois agentes no mesmo arquivo)
+
+| Agente | Pastas/arquivos sob sua responsabilidade |
+|---|---|
+| **Antigravity** (back-end) | `supabase/migrations/**`, `supabase/config.toml`, `supabase/tests/**`, `src/types/database.ts` (gerado), `docs/contrato-dados.md` |
+| **Antigravity #2** (operacional) | arquivos de configuração da raiz (`package.json`, `tsconfig.json`, `next.config.*`, `.gitignore`, `.env.example`), `supabase/seed.sql`, `tests/**`, `e2e/**`, `README.md`, `docs/checklist-deploy.md` |
+| **Opus – Front-end** | `src/app/**`, `src/components/**`, `src/lib/**`, `src/hooks/**`, `tailwind`/estilos globais |
+| **Orquestrador** | `PLANO.md`, `previa/**`, notas do Maestri, commits e deploy |
+
+### Estrutura do repositório
+
+```
+/                      projeto Next.js (App Router, TypeScript, Tailwind)
+├─ src/app/            rotas e telas
+├─ src/components/     componentes de interface
+├─ src/lib/supabase/   clientes Supabase (navegador e servidor)
+├─ src/types/          database.ts (tipos gerados do Supabase)
+├─ supabase/           migrations versionadas, seed fictício, testes de RLS
+├─ tests/              testes unitários
+├─ e2e/                testes ponta a ponta (Playwright)
+├─ docs/               contrato de dados, checklist de deploy
+└─ previa/             mini página de prévia do Maestri
+```
+
+---
+
+## 2. Fases e tarefas
+
+### Fase 0 — Planejamento (Orquestrador)
+
+| ID | Tarefa | Estado |
+|---|---|---|
+| F0-1 | Escrever este `PLANO.md` | ✅ |
+| F0-2 | Criar as notas no Maestri ao lado de cada terminal | ✅ |
+| F0-3 | Criar a mini página de prévia no canvas | ✅ |
+
+### Fase 1 — Fundação
+
+| ID | Responsável | Tarefa | Critérios de aceite | Estado |
+|---|---|---|---|---|
+| A2-1 | Antigravity #2 | Criar o projeto Next.js na raiz, com a estrutura combinada | `npm run build` e `npm run lint` sem erros; estrutura de pastas igual à da seção 1; `.env.local` no `.gitignore`; `.env.example` sem segredos; nada fora do escopo | ✅ |
+| B1 | Antigravity | Modelagem e migrations (PAEE/PEI só com colunas básicas; campos do modelo entram na B1b): `alunos`, `deficiencias`, `aluno_deficiencias`, `adaptacoes`, `paee`, `pei`, `estudos_caso`, `avaliacoes`, `competencias`, `avaliacao_competencias`, `relatorios`, `usuarios_autorizados`, `audit_log` | Migrations versionadas aplicam do zero sem erro; chaves, índices e restrições coerentes; `docs/contrato-dados.md` descreve cada tabela | ✅ |
+| B2 | Antigravity | Segurança: RLS em todas as tabelas (só quem está em `usuarios_autorizados`), gatilhos de auditoria, bucket privado com URL assinada, Realtime nas tabelas certas | Usuário anônimo e usuário autenticado **não autorizado** não leem nem gravam nada (tabelas e Storage); autorizado lê e grava; toda alteração gera linha em `audit_log`; advisors do Supabase sem alerta crítico | 🔁 |
+| B3 | Antigravity | Gerar `src/types/database.ts` e fechar o contrato | Tipos batem com o banco (regerar não muda o arquivo); `tsc` sem erros. Especificação pronta em `docs/tarefas/B3.md` | ⏳ |
+| A2-2 | Antigravity #2 | Ligar o repositório à Vercel e configurar variáveis de ambiente | Projeto na organização do Colégio Ranieri; só `NEXT_PUBLIC_SUPABASE_URL` e a chave pública; **nenhuma** `service_role`; deploy de preview abre | ⛔ aguarda acessos |
+| A2-3 | Antigravity #2 | `supabase/seed.sql` com dados fictícios | Nomes claramente inventados; cobre todas as tabelas, menos `avaliacoes` (cada linha exige um arquivo enviado pela tela); usuários fictícios **sem senha** (entram só por link mágico local); trava que impede rodar em banco que já tenha dados; roda sem erro depois das migrations. Especificação pronta em `docs/tarefas/A2-3.md` | ⏳ |
+
+### Fase 2 — Interface principal (Opus – Front-end)
+
+| ID | Tarefa | Critérios de aceite | Estado |
+|---|---|---|---|
+| O1 | Layout base com a identidade visual + tela de login (e-mail/senha e link mágico, sem cadastro público) | Cores conforme seção 3; contraste AA; rotas protegidas redirecionam para o login | ✅ |
+| O2 | Lista de estudantes com busca e filtros (ano/turma, necessidade) | Busca por nome (ignora acentos); filtros combináveis e guardados no endereço da página; estados vazio, sem resultado e de erro; ficha mínima para o link não cair no vazio. Especificação pronta em `docs/tarefas/O2.md` | ⏳ |
+| O3 | Ficha do estudante: abas **Dados** e **Adaptações** | Criar, editar e excluir (com confirmação); mais de uma necessidade por estudante | ⏳ |
+| O4 | Abas **PAEE**, **PEI** e **Estudos de caso** | Um PAEE e um PEI por estudante e por ano; estudos de caso datados e com autor | ⏳ |
+| O5 | Aba **Avaliações**: upload de PDF/imagem por disciplina, ano e trimestre | Arquivo vai para o bucket privado; abre por URL assinada; histórico por matéria e ano | ⏳ |
+| O6 | Atualização em tempo real em todas as abas | Registro inserido por outro meio aparece sem recarregar a página | ⏳ |
+
+Validação de toda entrega de front: build sem erros, console limpo, 375 / 768 / 1280 px, contraste AA, tempo real comprovado.
+
+### Fase 3 — Competências e relatórios
+
+| ID | Responsável | Tarefa | Critérios de aceite | Estado |
+|---|---|---|---|---|
+| B4 | Antigravity | Funções/consultas que consolidam os dados trimestrais e anuais | Resultado confere com os dados do seed; respeita RLS | ⏳ |
+| O7 | Opus | Aba **Competências**: cadastro por ano/disciplina e nível alcançado por estudante | Escala de níveis definida pela Ana Karla; tempo real | ⏳ |
+| O8 | Opus | Aba **Relatórios**: trimestral e anual, com exportação em PDF | PDF legível impresso em A4; conteúdo confere com o banco | ⏳ |
+
+### Fase 4 — Qualidade e publicação
+
+| ID | Responsável | Tarefa | Critérios de aceite | Estado |
+|---|---|---|---|---|
+| A2-4 | Antigravity #2 | Testes unitários a partir da especificação do Orquestrador | Todos passam; cobrem exatamente os casos especificados | ⏳ |
+| A2-5 | Antigravity #2 | Testes e2e com Playwright | Fluxos principais passam com dados fictícios | ⏳ |
+| A2-6 | Antigravity #2 | `README.md` e `docs/checklist-deploy.md` | Um novo técnico consegue rodar o projeto só com o README | ⏳ |
+| B5 | Antigravity | Revisão de segurança (advisors, RLS com usuário não autorizado, Storage) | Sem alerta crítico; relatório com evidências | ⏳ |
+| Q1 | Orquestrador | Teste ponta a ponta | Roteiro completo sem falhas | ⏳ |
+| Q2 | Orquestrador | Deploy de produção na Vercel | Produção no ar, login funcionando, sem segredo exposto | ⏳ |
+
+---
+
+## 3. Identidade visual
+
+| Cor | Uso |
+|---|---|
+| **Branco** | fundo principal |
+| **Azul** | cor primária: cabeçalho, botões principais, links |
+| **Amarelo** | destaques e avisos (pendências, "relatório a gerar") |
+| **Vermelho** | alertas e ações destrutivas, com moderação |
+
+Contraste mínimo WCAG AA. Atenção: texto branco sobre amarelo e amarelo sobre branco **não** passam em AA; amarelo entra como fundo com texto escuro.
+
+---
+
+## 4. Pendências com o usuário
+
+| # | Assunto | Bloqueia | Estado |
+|---|---|---|---|
+| P1 | Escala de níveis das competências | O7 | 🔨 usuário vai confirmar com a Ana Karla. Decisão: escala **configurável** (catálogo de níveis editável), então não bloqueia o banco |
+| P2 | Formato do PAEE e do PEI (campos) | B1b, O4 | ⛔ decisão: **seguir o modelo da Ana Karla**. Falta receber os modelos em branco (sem dados de aluno) em `docs/modelos/` |
+| P3 | Anos/turmas e disciplinas atendidos | O2 | ✅ Educação Infantil, Fundamental I, Fundamental II e Ensino Médio. Falta: nomes das turmas da Educação Infantil e lista de disciplinas (catálogos editáveis) |
+| P4 | Acesso ao Supabase (login da CLI + referência do projeto) | B1–B3, A2-3 | ⏳ |
+| P5 | Acesso à Vercel e repositório Git (GitHub) | A2-2, Q2 | ⏳ |
+| P6 | Ambiente limpo para testar migrations | validação de B1/B2, B3 | ✅ Docker Desktop instalado e rodando (03/12/2026); validação em Supabase local |
+| P7 | Formato dos relatórios trimestral e anual | B4, O8 | ⏳ (só na Fase 3) |
+| P8 | Cadastro do estudante: além de nome, ano/série, turma e necessidades, precisa de data de nascimento, número de matrícula (RA), responsáveis ou CID? (hoje **não** há, por minimização de dados) | O3 | ⏳ perguntar à Ana Karla junto com os modelos do PAEE/PEI |
+| P9 | Estudo de caso: texto livre com data e autor atende, ou há um formulário próprio? | O4 | ⏳ |
+| P10 | Avaliações: bastam PDF, JPG, PNG e WebP? Fotos de celular em HEIC? Tamanho máximo por arquivo? | B2, O5 | ⏳ (B2 propõe um limite) |
+| P11 | Git: ainda não há repositório nem identidade do git configurada nesta máquina. O Orquestrador pode criar o repositório local e fazer os commits das entregas aceitas? | commits, A2-2 | ⏳ |
+
+---
+
+## 5. Registro de entregas
+
+| Data | ID | Resultado | Observações |
+|---|---|---|---|
+| 02/12/2026 | F0-1 | ✅ aceito | Plano criado |
+| 02/12/2026 | A2-1 | 🔨 em andamento | 1ª tentativa parou no passo 1: PowerShell bloqueia `npx.ps1`. Decisão: usar `npx.cmd`/`npm.cmd`, sem mexer na política de execução |
+| 02/12/2026 | B1 | 🔨 em andamento | Especificação em `docs/tarefas/B1.md` |
+| 02/12/2026 | F0-2 | ✅ aceito | 4 notas no canvas (uma ao lado de cada terminal). Fonte das notas dos agentes em `docs/notas/`; enquanto o Orquestrador não for Maestro, cada agente grava a própria nota |
+| 02/12/2026 | F0-3 | ✅ aceito | Portal "Prévia" aberto em `previa/index.html`; painel de status conferido |
+| 02/12/2026 | A2-1, B1 | ⏸ pausadas | Disco C: chegou a 100% durante o `create-next-app`. Agentes orientados a parar sem apagar nada. `base-tmp` ficou incompleta e o relatório da A2-1 ficou vazio; as 4 migrations já gravadas da B1 estão íntegras |
+| 03/12/2026 | A2-1, B1 | 🔨 retomadas | Disco com 90 GB livres e Docker instalado. Instruções de retomada acrescentadas em `docs/tarefas/A2-1.md` e `B1.md`; a B1 agora se autovalida com `supabase db reset` local antes de entregar |
+| 03/12/2026 | A2-1 | ✅ aceito | Testado pelo Orquestrador: `npm ci`, `npm run lint` e `npm run build` do zero sem erros; página abre em `localhost:3000` com console limpo; estrutura de pastas, `.env.example` e `.gitignore` conferidos; nenhum segredo; nada fora do escopo. Observações (não impedem): o modelo do Next 16.5 traz ESLint 10, que gera avisos de dependência no `npm ci`; o build baixa fontes do Google (precisa de rede); falta ignorar `.playwright-mcp/` no `.gitignore` |
+| 03/12/2026 | B1 | ✅ aceito | Testado pelo Orquestrador em Supabase local: `supabase db reset` do zero sem erro (7 migrations, 17 tabelas); RLS em 17/17; 52 chaves estrangeiras, todas com índice; 44/44 testes próprios (histórico entre anos, dados inválidos recusados, exclusão sem órfãos, `anon` e `authenticated` sem ler nem gravar); pela API, anônimo recebe lista vazia e cadastro público é recusado; advisors sem alertas; contrato × banco: 165 colunas, 0 divergências. Observações levadas para a B2: privilégios padrão (`TRUNCATE` etc.) de `anon`/`authenticated`, autoria preenchida pelo banco, falta `supabase/.gitignore`, limite inferior do ano letivo (2020) passa a 2000 |
+| 03/12/2026 | B2 | 🔨 despachada | Especificação em `docs/tarefas/B2.md`. Decisões do Orquestrador: pela API, autorizado só **lê** `usuarios_autorizados` e `audit_log`; quem administra usuários é a TI, pelo painel |
+| 03/12/2026 | O1 | 🔨 em andamento | Especificação em `docs/tarefas/O1.md`. Começa em paralelo com a B2 (arquivos diferentes); a tela de "acesso não liberado" só é validada depois da B2 |
+| 03/12/2026 | O1 | ✅ aceito | Testado pelo Orquestrador: `npm run lint` e `npm run build` sem erros; nenhuma chave secreta no código nem no pacote gerado; no navegador (375, 768 e 1280 px), com dois usuários fictícios no Supabase local: rotas protegidas levam para `/entrar`, senha errada mostra mensagem simples, não autorizado vê só "Seu acesso ainda não foi liberado", autorizado vê o cabeçalho com o nome e a lista vazia, "Sair" funciona, sem rolagem horizontal, console limpo, navegação por teclado com foco visível, alvos de 44 px; contraste recalculado dos 16 pares de cores, todos em AA; pedido de link para e-mail inexistente não cria usuário nem envia e-mail; link inválido volta para `/entrar` com aviso. Pendente (depende do item 5d da B2, não do front): o e-mail do link mágico ainda sai em inglês e aponta para `127.0.0.1`; a rota `/auth/confirmar` funciona com o token. Observações: o relatório ficou com o marcador `RESULTADO_TESTES` sem preencher; `emailRedirectTo` usa o cabeçalho `Host` (trocar por endereço configurado na A2-2) |
+| 03/12/2026 | ambiente | ⚠️ | A máquina (7,7 GB de RAM) ficou sem memória com Supabase local + 3 agentes + Next.js; o Claude Code encerrou o vigia de relatórios e o processo do servidor de desenvolvimento. Vigia religado a pedido do usuário. Daqui em diante: um trabalho pesado por vez e Supabase local sem os serviços que não usamos |
+| 03/12/2026 | B2 | 🔁 devolvido (nº 1) | Testado pelo Orquestrador em Supabase local: `db reset` do zero (13 migrations) e `supabase test db` (27/27) passam; catálogo correto (RLS e policies nas 17 tabelas, `anon` sem privilégios, funções com `search_path` fixo); roteiro pela API com usuários fictícios: 36 verificações passam, **2 falham**. Motivo da devolução: pelo tempo real (`postgres_changes`), o **anônimo** recebe aviso de cada `INSERT`/`UPDATE`/`DELETE` (tabela e operação, sem dados) e o **autenticado não autorizado** recebe todos os `DELETE` com o `id` apagado. Correção pedida: tirar as tabelas da publicação e usar avisos por canal privado com autorização no banco, mensagem mínima (tabela, operação, id), canais públicos desligados e testes cobrindo anônimo, não autorizado, inativo e `DELETE`. Também falta o item 5d (retorno do link mágico e e-mail em português) e foi pedido o Supabase local enxuto. Detalhes em `docs/tarefas/B2-devolucao.md` |

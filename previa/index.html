@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — Plataforma de Inclusão</title>
+<script>
+// ===== Atualizado pelo Orquestrador a cada entrega aceita =====
+const STATUS = {
+  fase: "Fase 1 — Fundação",
+  aceitas: 6,
+  total: 24,
+  ultimaEntrega: "O1 · Layout e tela de entrada",
+  atualizadoEm: "03/12/2026",
+  deployUrl: "http://localhost:3000",          // preview da Vercel ou http://localhost:3000 da última versão aceita
+  deployRotulo: "Versão local (em desenvolvimento)",
+  fases: [
+    { nome: "0 · Planejamento", estado: "aceita" },
+    { nome: "1 · Fundação", estado: "andamento" },
+    { nome: "2 · Interface principal", estado: "pendente" },
+    { nome: "3 · Competências e relatórios", estado: "pendente" },
+    { nome: "4 · Qualidade e publicação", estado: "pendente" }
+  ]
+};
+</script>
+<style>
+  :root {
+    --branco: #ffffff; --fundo: #f5f8fc; --azul: #0b4f9e; --azul-escuro: #083a75;
+    --amarelo: #ffd23f; --amarelo-claro: #fff6d1; --vermelho: #c62828;
+    --texto: #16233a; --texto-suave: #4a5a73; --linha: #d7e0ec; --verde: #1f7a3d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+  header { background: var(--azul); color: var(--branco); padding: 14px 16px; border-bottom: 4px solid var(--amarelo); }
+  header h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+  header p { margin: 2px 0 0; font-size: .8rem; opacity: .92; }
+  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .painel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .cartao { background: var(--branco); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; }
+  .rotulo { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-suave); margin: 0 0 4px; }
+  .valor { font-size: 1.05rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+  .valor a { color: var(--azul); }
+  .barra { height: 10px; background: var(--linha); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .barra > div { height: 100%; background: var(--azul); border-radius: 99px; }
+  .fases { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+  .fases li { font-size: .8rem; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--linha); background: var(--branco); color: var(--texto-suave); }
+  .fases li.andamento { background: var(--amarelo-claro); border-color: var(--amarelo); color: var(--texto); font-weight: 600; }
+  .fases li.aceita { background: #e3f3e8; border-color: var(--verde); color: #14532b; }
+  .aviso { background: var(--amarelo-claro); border-left: 4px solid var(--amarelo); border-radius: 6px; padding: 8px 12px; font-size: .82rem; margin: 0 0 14px; }
+  .moldura { background: var(--branco); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .moldura-topo { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--linha); font-size: .8rem; color: var(--texto-suave); }
+  .larguras button { font: inherit; font-size: .78rem; padding: 4px 10px; border: 1px solid var(--azul); background: var(--branco); color: var(--azul); border-radius: 6px; cursor: pointer; }
+  .larguras button[aria-pressed="true"] { background: var(--azul); color: var(--branco); }
+  .palco { background: #e9eef6; display: flex; justify-content: center; padding: 12px; overflow-x: auto; }
+  iframe { border: 1px solid var(--linha); background: var(--branco); width: 100%; height: 640px; max-width: 100%; }
+  .vazio { padding: 48px 16px; text-align: center; color: var(--texto-suave); }
+  .vazio strong { display: block; color: var(--texto); font-size: 1rem; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plataforma de Inclusão — AEE · Colégio Ranieri</h1>
+  <p>Prévia do desenvolvimento · mostra a versão mais recente aceita</p>
+</header>
+<main>
+  <section class="painel" aria-label="Situação do projeto">
+    <div class="cartao"><p class="rotulo">Fase atual</p><p class="valor" id="fase"></p></div>
+    <div class="cartao"><p class="rotulo">Tarefas aceitas</p><p class="valor" id="pct"></p><div class="barra"><div id="barra"></div></div></div>
+    <div class="cartao"><p class="rotulo">Última entrega aceita</p><p class="valor" id="entrega"></p></div>
+    <div class="cartao"><p class="rotulo">Último deploy</p><p class="valor" id="deploy"></p></div>
+  </section>
+
+  <ul class="fases" id="fases" aria-label="Fases"></ul>
+
+  <p class="aviso">Todos os nomes e informações exibidos aqui são <strong>fictícios</strong>. Nenhum dado real de estudante aparece na prévia.</p>
+
+  <section class="moldura" aria-label="Prévia da plataforma">
+    <div class="moldura-topo">
+      <span id="atualizado"></span>
+      <span class="larguras" id="larguras" hidden>
+        <button type="button" data-w="375">Celular</button>
+        <button type="button" data-w="768">Tablet</button>
+        <button type="button" data-w="100%" aria-pressed="true">Computador</button>
+      </span>
+    </div>
+    <div class="palco" id="palco"></div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const pct = Math.round((STATUS.aceitas / STATUS.total) * 100);
+  $("fase").textContent = STATUS.fase;
+  $("pct").textContent = pct + "% (" + STATUS.aceitas + " de " + STATUS.total + ")";
+  $("barra").style.width = pct + "%";
+  $("entrega").textContent = STATUS.ultimaEntrega;
+  $("atualizado").textContent = "Atualizado em " + STATUS.atualizadoEm;
+  const marca = { aceita: "✅ ", andamento: "🔨 ", pendente: "" };
+  STATUS.fases.forEach((f) => {
+    const li = document.createElement("li");
+    li.className = f.estado;
+    li.textContent = (marca[f.estado] || "") + f.nome;
+    $("fases").appendChild(li);
+  });
+  if (STATUS.deployUrl) {
+    const a = document.createElement("a");
+    a.href = STATUS.deployUrl; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = STATUS.deployRotulo || STATUS.deployUrl;
+    $("deploy").appendChild(a);
+    const quadro = document.createElement("iframe");
+    quadro.src = STATUS.deployUrl; quadro.title = "Prévia da plataforma";
+    $("palco").appendChild(quadro);
+    $("larguras").hidden = false;
+    $("larguras").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      document.querySelectorAll("#larguras button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      quadro.style.width = b.dataset.w === "100%" ? "100%" : b.dataset.w + "px";
+    });
+  } else {
+    $("deploy").textContent = "Nenhum ainda";
+    $("palco").innerHTML = '<div class="vazio"><strong>Ainda não há telas para mostrar</strong>A primeira prévia aparece aqui quando o projeto base (Fase 1) for aceito.</div>';
+  }
+</script>
+</body>
+</html>
