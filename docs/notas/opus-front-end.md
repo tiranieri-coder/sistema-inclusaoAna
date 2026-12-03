@@ -8,7 +8,7 @@
 - ✅ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ✅ O5 — Aba Avaliações (upload de PDF/imagem) (aceita em 03/12/2026, depois de uma devolução)
-- ⏳ O6 — Tempo real em todas as abas
+- 🔨 O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (despachada em 03/12/2026; especificação em `docs/tarefas/O6.md`)
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
 
