@@ -4,7 +4,7 @@
 > Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida · ⛔ bloqueada (depende do usuário)
 
 **Fase atual:** 1 — Fundação
-**Tarefas aceitas:** 7 de 24 (29%)
+**Tarefas aceitas:** 8 de 24 (33%)
 **Último deploy:** nenhum ainda (prévia local em http://localhost:3000)
 **Última atualização:** 03/12/2026
 
@@ -61,9 +61,9 @@
 | A2-1 | Antigravity #2 | Criar o projeto Next.js na raiz, com a estrutura combinada | `npm run build` e `npm run lint` sem erros; estrutura de pastas igual à da seção 1; `.env.local` no `.gitignore`; `.env.example` sem segredos; nada fora do escopo | ✅ |
 | B1 | Antigravity | Modelagem e migrations (PAEE/PEI só com colunas básicas; campos do modelo entram na B1b): `alunos`, `deficiencias`, `aluno_deficiencias`, `adaptacoes`, `paee`, `pei`, `estudos_caso`, `avaliacoes`, `competencias`, `avaliacao_competencias`, `relatorios`, `usuarios_autorizados`, `audit_log` | Migrations versionadas aplicam do zero sem erro; chaves, índices e restrições coerentes; `docs/contrato-dados.md` descreve cada tabela | ✅ |
 | B2 | Antigravity | Segurança: RLS em todas as tabelas (só quem está em `usuarios_autorizados`), gatilhos de auditoria, bucket privado com URL assinada, Realtime nas tabelas certas | Usuário anônimo e usuário autenticado **não autorizado** não leem nem gravam nada (tabelas e Storage); autorizado lê e grava; toda alteração gera linha em `audit_log`; advisors do Supabase sem alerta crítico | ✅ |
-| B3 | Antigravity | Gerar `src/types/database.ts` e fechar o contrato | Tipos batem com o banco (regerar não muda o arquivo); `tsc` sem erros. Especificação em `docs/tarefas/B3.md` | 🔨 |
+| B3 | Antigravity | Gerar `src/types/database.ts` e fechar o contrato | Tipos batem com o banco (regerar não muda o arquivo); `tsc` sem erros. Especificação em `docs/tarefas/B3.md` | ✅ |
 | A2-2 | Antigravity #2 | Ligar o repositório à Vercel e configurar variáveis de ambiente | Projeto na organização do Colégio Ranieri; só `NEXT_PUBLIC_SUPABASE_URL` e a chave pública; **nenhuma** `service_role`; deploy de preview abre | ⛔ aguarda acessos |
-| A2-3 | Antigravity #2 | `supabase/seed.sql` com dados fictícios | Nomes claramente inventados; cobre todas as tabelas, menos `avaliacoes` (cada linha exige um arquivo enviado pela tela); usuários fictícios **sem senha** (entram só por link mágico local); trava que impede rodar em banco que já tenha dados; roda sem erro depois das migrations. Especificação pronta em `docs/tarefas/A2-3.md` | ⏳ |
+| A2-3 | Antigravity #2 | `supabase/seed.sql` com dados fictícios | Nomes claramente inventados; cobre todas as tabelas, menos `avaliacoes` (cada linha exige um arquivo enviado pela tela); usuários fictícios **sem senha** (entram só por link mágico local); trava que impede rodar em banco que já tenha dados; roda sem erro depois das migrations. Especificação em `docs/tarefas/A2-3.md` | 🔨 |
 
 ### Fase 2 — Interface principal (Opus – Front-end)
 
@@ -157,3 +157,5 @@ Contraste mínimo WCAG AA. Atenção: texto branco sobre amarelo e amarelo sobre
 | 03/12/2026 | B3 | 🔨 despachada | Especificação em `docs/tarefas/B3.md` |
 | 03/12/2026 | acessos | ✅ / ⏳ | A pedido do usuário: projeto Supabase criado em São Paulo (`syqwqepvujwlpvovjugt`), sem nada aplicado. Remoto do GitHub configurado; envio pendente de login com a conta dona do repositório |
 | 03/12/2026 | pendências P1, P2, P3, P7, P8, P9, P10 | ⏳ | O usuário pediu à professora os modelos em branco (PAEE, PEI, estudo de caso, relatórios) e as respostas pedagógicas (dados do estudante, turmas da Educação Infantil, disciplinas, necessidades, formatos de arquivo, escala de níveis). Aguardando a resposta dela |
+| 03/12/2026 | B3 | ✅ aceito | Testado pelo Orquestrador: `npm run tipos:banco` regera o arquivo idêntico, byte a byte; `src/types/database.ts` em UTF-8 sem BOM e com LF; `npx tsc --noEmit` e `npm run lint` sem erros; comparação minha entre o catálogo do banco local e os tipos: 17 tabelas, 165 colunas, 0 divergências (nulos, obrigatórios na inserção, opcionais na atualização); nada do esquema `private`; contrato na versão 1.2 com a seção de tipos e a frase antiga corrigida; só os arquivos permitidos mudaram (conferido pelo git). Observação: o comando `tipos:banco` ficou numa linha única muito longa dentro do `package.json`; funciona, mas é difícil de ler (mover para um arquivo em `scripts/` na A2-6) |
+| 03/12/2026 | A2-3 | 🔨 despachada | Especificação em `docs/tarefas/A2-3.md` |

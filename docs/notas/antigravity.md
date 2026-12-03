@@ -1,11 +1,11 @@
 # Antigravity – Back-end (Supabase)
 
-**Situação:** B1 aceita em 03/12/2026. B2 aceita em 03/12/2026 (2ª entrega). Em andamento: B3 (`docs/tarefas/B3.md`).
+**Situação:** B1 aceita em 03/12/2026. B2 aceita em 03/12/2026 (2ª entrega). B3 aceita em 03/12/2026. Próxima: B4 (Fase 3), quando o Orquestrador despachar.
 
 ## Tarefas
 - ✅ B1 — Modelagem e migrations
 - ✅ B2 — RLS, auditoria, Storage privado e tempo real por canal privado
-- 🔨 B3 — Tipos TypeScript e contrato de dados
+- ✅ B3 — Tipos TypeScript e contrato de dados
 - ⏳ B4 — Funções dos relatórios trimestral e anual (Fase 3)
 - ⏳ B5 — Revisão de segurança (Fase 4)
 

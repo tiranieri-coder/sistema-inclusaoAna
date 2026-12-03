@@ -1,11 +1,11 @@
 # Antigravity #2 – Tarefas operacionais
 
-**Situação:** A2-1 aceita em 03/12/2026. Próxima: A2-3 (depois da B1 e da B2).
+**Situação:** A2-1 aceita em 03/12/2026. Em andamento: A2-3 (`docs/tarefas/A2-3.md`).
 
 ## Tarefas atribuídas
 1. ✅ A2-1 — Criar o projeto Next.js na raiz, com a estrutura combinada
 2. ⏳ A2-2 — Ligar o repositório à Vercel e configurar as variáveis de ambiente (aguarda acessos)
-3. ⏳ A2-3 — Criar `supabase/seed.sql` com dados fictícios (depois da B1)
+3. 🔨 A2-3 — Criar `supabase/seed.sql` com dados fictícios
 4. ⏳ A2-4 — Testes unitários a partir da especificação do Orquestrador (Fase 4)
 5. ⏳ A2-5 — Testes e2e com Playwright (Fase 4)
 6. ⏳ A2-6 — `README.md` e `docs/checklist-deploy.md` (Fase 4)
