@@ -1,13 +1,13 @@
 # Opus – Front-end
 
-**Situação:** O1 e O2 aceitas em 03/12/2026. O3 aceita em 03/12/2026 (depois de uma devolução). Próxima: O4, quando o Orquestrador despachar.
+**Situação:** O1 e O2 aceitas em 03/12/2026. O3 aceita em 03/12/2026 (depois de uma devolução). O5 despachada em 03/12/2026 (especificação em `docs/tarefas/O5.md`); a O4 espera os modelos de PAEE e PEI.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
 - ✅ O2 — Lista de estudantes com busca e filtros
 - ✅ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
-- ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
+- 🔨 O5 — Aba Avaliações (upload de PDF/imagem)
 - ⏳ O6 — Tempo real em todas as abas
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
