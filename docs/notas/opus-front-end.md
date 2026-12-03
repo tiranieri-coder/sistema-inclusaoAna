@@ -1,13 +1,13 @@
 # Opus – Front-end
 
-**Situação:** O1 e O2 aceitas em 03/12/2026. O3 aceita em 03/12/2026 (depois de uma devolução). O5 despachada em 03/12/2026 (especificação em `docs/tarefas/O5.md`); a O4 espera os modelos de PAEE e PEI.
+**Situação:** O1, O2, O3 e O5 aceitas em 03/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
 - ✅ O2 — Lista de estudantes com busca e filtros
 - ✅ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
-- 🔨 O5 — Aba Avaliações (upload de PDF/imagem)
+- ✅ O5 — Aba Avaliações (upload de PDF/imagem) (aceita em 03/12/2026, depois de uma devolução)
 - ⏳ O6 — Tempo real em todas as abas
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
@@ -30,6 +30,8 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 - Toda página em `src/app/(area-logada)/` precisa de `export const instant = false`.
 - Toda leitura de dados chama `obterAcesso()` antes de consultar (ver `src/lib/estudantes/dados.ts`).
 - Toda gravação: Server Action em `src/app/(area-logada)/estudantes/acoes.ts`, com `obterAcesso()` antes, validação de novo no servidor e `revalidatePath("/estudantes", "layout")` depois.
+- Arquivos (O5): o arquivo vai direto do navegador ao Storage por URL assinada de envio; o caminho é montado só no servidor; a confirmação confere o objeto real (tamanho, tipo e primeiros bytes) antes de gravar a linha. Tipos e limite só em `src/lib/estudantes/avaliacoes.ts`.
+- Numa Server Action, não ler só parte do corpo de um `fetch` e cancelar: a ação travou. Pedir com `Range` e ler com `arrayBuffer()`.
 - O Next 16 guarda a página anterior escondida no documento: testes automáticos precisam filtrar elementos visíveis.
 - Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
 

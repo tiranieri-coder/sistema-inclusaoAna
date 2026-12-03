@@ -9,26 +9,23 @@ import { JanelaConfirmacao } from "@/components/ui/JanelaConfirmacao";
 import { alterarArquivamento, excluirEstudante, type Resposta } from "../acoes";
 
 const MSG_CONEXAO = "Não foi possível salvar agora. Tente de novo.";
-const MSG_COM_AVALIACOES =
-  "Este estudante tem avaliações enviadas. Por enquanto ele não pode ser excluído; você pode arquivar.";
-
 type Props = {
   estudanteId: string;
   nome: string;
   ativo: boolean;
-  temAvaliacoes: boolean;
+  numeroAvaliacoes: number;
   filtros: string;
 };
 
 /** Arquivar/desarquivar e excluir (aba "Dados"; não aparece no cadastro novo). */
-export function AcoesDoCadastro({ estudanteId, nome, ativo, temAvaliacoes, filtros }: Props) {
+export function AcoesDoCadastro({ estudanteId, nome, ativo, numeroAvaliacoes, filtros }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <Arquivamento estudanteId={estudanteId} ativo={ativo} />
       <Exclusao
         estudanteId={estudanteId}
         nome={nome}
-        temAvaliacoes={temAvaliacoes}
+        numeroAvaliacoes={numeroAvaliacoes}
         filtros={filtros}
       />
     </div>
@@ -121,12 +118,12 @@ function Arquivamento({ estudanteId, ativo }: { estudanteId: string; ativo: bool
 function Exclusao({
   estudanteId,
   nome,
-  temAvaliacoes,
+  numeroAvaliacoes,
   filtros,
 }: {
   estudanteId: string;
   nome: string;
-  temAvaliacoes: boolean;
+  numeroAvaliacoes: number;
   filtros: string;
 }) {
   const [aberta, setAberta] = useState(false);
@@ -152,26 +149,20 @@ function Exclusao({
   return (
     <Cartao className="flex flex-col items-start gap-3 border-2 border-vermelho">
       <h2 className="text-lg font-bold text-vermelho-escuro">Excluir estudante</h2>
-      {temAvaliacoes ? (
-        <Aviso tipo="atencao">{MSG_COM_AVALIACOES}</Aviso>
-      ) : (
-        <>
-          <p className="text-texto">
-            Apaga para sempre o estudante e tudo o que está ligado a ele. Não dá para
-            desfazer. Se ele saiu do colégio, prefira arquivar.
-          </p>
-          <Botao
-            variante="destrutivo"
-            onClick={() => {
-              setPalavra("");
-              setErro(null);
-              setAberta(true);
-            }}
-          >
-            Excluir estudante
-          </Botao>
-        </>
-      )}
+      <p className="text-texto">
+        Apaga para sempre o estudante e tudo o que está ligado a ele. Não dá para desfazer.
+        Se ele saiu do colégio, prefira arquivar.
+      </p>
+      <Botao
+        variante="destrutivo"
+        onClick={() => {
+          setPalavra("");
+          setErro(null);
+          setAberta(true);
+        }}
+      >
+        Excluir estudante
+      </Botao>
 
       <JanelaConfirmacao
         aberta={aberta}
@@ -182,10 +173,17 @@ function Exclusao({
           <>
             <p>
               Isto apaga <strong>para sempre</strong> os dados do estudante, as
-              necessidades, as adaptações, o PAEE, o PEI, os estudos de caso, as
-              avaliações de competências, os relatórios e o histórico de turmas. Não dá
-              para desfazer.
+              necessidades, as adaptações, as avaliações enviadas e os arquivos delas, o
+              PAEE, o PEI, os estudos de caso, as avaliações de competências, os
+              relatórios e o histórico de turmas. Não dá para desfazer.
             </p>
+            {numeroAvaliacoes > 0 && (
+              <p className="font-semibold">
+                {numeroAvaliacoes === 1
+                  ? "Este estudante tem 1 avaliação enviada."
+                  : `Este estudante tem ${numeroAvaliacoes} avaliações enviadas.`}
+              </p>
+            )}
             <p>
               Se o estudante saiu do colégio, prefira <strong>arquivar</strong>: o
               histórico fica guardado e dá para desarquivar depois.

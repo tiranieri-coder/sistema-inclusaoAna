@@ -10,9 +10,7 @@
  * O RLS do banco continua sendo a última barreira.
  */
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { obterAcesso } from "@/lib/acesso";
 import { diaParaGravar, hojeEmBrasilia } from "@/lib/datas";
 import {
   lerCamposAdaptacao,
@@ -28,8 +26,17 @@ import {
   type EstudanteValido,
 } from "@/lib/estudantes/cadastro";
 import { ehUuid, lerFiltros, montarQuery } from "@/lib/estudantes/filtros";
-import { falhaDeConexao, registrarFalha } from "@/lib/supabase/erros";
-import { criarClienteServidor } from "@/lib/supabase/servidor";
+import {
+  atualizarTelas,
+  falhou,
+  listarPasta,
+  MSG,
+  prepararGravacao,
+  removerArquivos,
+  texto,
+  type Cliente,
+} from "@/lib/estudantes/gravacao";
+import { registrarFalha } from "@/lib/supabase/erros";
 
 export type Resposta<Erros = Record<string, string>> =
   | { ok: true; mensagem: string }
@@ -43,48 +50,6 @@ export type RespostaAdaptacao =
   | { ok: true; mensagem: string; anoLetivo: number }
   | { ok: false; mensagem: string; erros?: ErrosAdaptacao };
 
-const MSG = {
-  conexao: "Não foi possível salvar agora. Tente de novo.",
-  geral: "Não foi possível salvar. Tente de novo.",
-  semPermissao: "Seu acesso não permite fazer isso. Fale com a equipe de TI.",
-  confira: "Confira os campos marcados.",
-  estudanteSumiu:
-    "Este estudante não foi encontrado. Ele pode ter sido excluído. Volte para a lista.",
-  adaptacaoSumiu: "Esta adaptação não foi encontrada. Ela pode ter sido excluída.",
-  comAvaliacoes:
-    "Este estudante tem avaliações enviadas. Por enquanto ele não pode ser excluído; você pode arquivar.",
-} as const;
-
-type Cliente = Awaited<ReturnType<typeof criarClienteServidor>>;
-
-const texto = (valor: FormDataEntryValue | null) =>
-  typeof valor === "string" ? valor.trim() : "";
-
-/** Confere o acesso e devolve o cliente; ou a resposta de recusa. */
-async function prepararGravacao(): Promise<
-  { supabase: Cliente; recusa?: undefined } | { recusa: { ok: false; mensagem: string } }
-> {
-  const acesso = await obterAcesso();
-  if (!acesso.autorizado) {
-    return {
-      recusa: {
-        ok: false,
-        mensagem: acesso.motivo === "sem-conexao" ? MSG.conexao : MSG.semPermissao,
-      },
-    };
-  }
-  return { supabase: await criarClienteServidor() };
-}
-
-/** Registra o erro no log (sem dados pessoais) e escolhe a mensagem para a tela. */
-function falhou(etapa: string, erro: unknown, status?: number) {
-  registrarFalha(etapa, erro, status);
-  return {
-    ok: false as const,
-    mensagem: falhaDeConexao(erro, status) ? MSG.conexao : MSG.geral,
-  };
-}
-
 /** Filtros da lista que vieram junto (para voltar à mesma lista), já limpos. */
 function queryDaLista(form: FormData): string {
   return montarQuery(lerFiltros(new URLSearchParams(texto(form.get("filtros")))));
@@ -94,11 +59,6 @@ function comAviso(caminho: string, query: string, aviso: string) {
   const params = new URLSearchParams(query);
   params.set("aviso", aviso);
   return `${caminho}?${params.toString()}`;
-}
-
-function atualizarTelas() {
-  // Lista e fichas mostram o dado novo sem recarregar à mão.
-  revalidatePath("/estudantes", "layout");
 }
 
 /* ------------------------------------------------------------------------ */
@@ -288,9 +248,9 @@ export async function alterarArquivamento(form: FormData): Promise<Resposta> {
 }
 
 /**
- * Exclusão definitiva. Exige a palavra EXCLUIR. Enquanto houver avaliações enviadas,
- * fica bloqueada (o apagamento dos arquivos chega na O5). Em caso de sucesso,
- * volta para a lista com os filtros ("Estudante excluído.").
+ * Exclusão definitiva. Exige a palavra EXCLUIR. Apaga também as avaliações e os arquivos
+ * delas, na ordem do contrato (5.2). Em caso de sucesso, volta para a lista com os
+ * filtros ("Estudante excluído.").
  */
 export async function excluirEstudante(form: FormData): Promise<Resposta> {
   const preparo = await prepararGravacao();
@@ -303,23 +263,45 @@ export async function excluirEstudante(form: FormData): Promise<Resposta> {
     return { ok: false, mensagem: "Para excluir, digite a palavra EXCLUIR." };
   }
 
+  // Protocolo 5.2 do contrato: 1) todos os arquivos da pasta do estudante no bucket
+  // (com ou sem linha em avaliacoes, em qualquer ano e trimestre) e os caminhos das linhas;
+  // 2) remove os arquivos em lote; 3) apaga as linhas de avaliacoes; 4) apaga o estudante
+  // (o banco apaga o resto em cascata). Se a listagem ou a remoção falhar, nada mais é apagado.
+  const excluirAgora = { conexao: MSG.excluirAgora, geral: MSG.excluirAgora };
+
+  // O prefixo da pasta vem só do id já conferido como UUID e de estudante existente.
+  const existe = await supabase.from("alunos").select("id").eq("id", id).maybeSingle();
+  if (existe.error) return falhou("conferir o estudante antes de excluir", existe.error, existe.status, excluirAgora);
+  if (!existe.data) return { ok: false, mensagem: MSG.estudanteSumiu };
+
   const avaliacoes = await supabase
     .from("avaliacoes")
-    .select("id", { count: "exact", head: true })
+    .select("caminho_arquivo")
     .eq("aluno_id", id);
   if (avaliacoes.error) {
-    return falhou("conferir avaliações antes de excluir", avaliacoes.error, avaliacoes.status);
+    return falhou("listar avaliações antes de excluir", avaliacoes.error, avaliacoes.status, excluirAgora);
   }
-  if ((avaliacoes.count ?? 0) > 0) return { ok: false, mensagem: MSG.comAvaliacoes };
+  const daPasta = await listarPasta(supabase, id);
+  if (daPasta === null) return { ok: false, mensagem: MSG.excluirAgora };
+  const caminhos = [
+    ...new Set([...daPasta, ...(avaliacoes.data ?? []).map((a) => a.caminho_arquivo)]),
+  ];
+
+  const removidos = await removerArquivos(supabase, caminhos, "remover arquivos do estudante");
+  if (!removidos) return { ok: false, mensagem: MSG.excluirAgora };
+
+  if ((avaliacoes.data ?? []).length) {
+    const linhas = await supabase.from("avaliacoes").delete().eq("aluno_id", id);
+    if (linhas.error) {
+      // Os arquivos já saíram; numa nova tentativa, a remoção passa direto e as linhas saem.
+      return falhou("apagar avaliações do estudante", linhas.error, linhas.status, excluirAgora);
+    }
+  }
 
   const r = await supabase.from("alunos").delete().eq("id", id).select("id");
   if (r.error) {
-    // 23503: o banco recusou por causa de avaliações (chave estrangeira RESTRICT).
-    if (r.error.code === "23503") {
-      registrarFalha("excluir o estudante (bloqueado por avaliações)", r.error, r.status);
-      return { ok: false, mensagem: MSG.comAvaliacoes };
-    }
-    return falhou("excluir o estudante", r.error, r.status);
+    // 23503: chegou uma avaliação nova no meio da exclusão (chave estrangeira RESTRICT).
+    return falhou("excluir o estudante", r.error, r.status, excluirAgora);
   }
   if (!r.data?.length) return { ok: false, mensagem: MSG.estudanteSumiu };
 

@@ -9,6 +9,7 @@ import { Carregando } from "@/components/ui/Carregando";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import {
   carregarAdaptacoes,
+  carregarAvaliacoes,
   carregarFicha,
   carregarOpcoesCadastro,
   type Ficha,
@@ -18,6 +19,7 @@ import { textoAnoTurma } from "@/lib/estudantes/tipos";
 import { FormularioEstudante } from "../FormularioEstudante";
 import { LinkVoltar } from "../LinkVoltar";
 import { AbaAdaptacoes } from "./AbaAdaptacoes";
+import { AbaAvaliacoes } from "./AbaAvaliacoes";
 import { AcoesDoCadastro } from "./AcoesDoCadastro";
 
 export const metadata: Metadata = { title: "Ficha do estudante" };
@@ -26,7 +28,8 @@ export const metadata: Metadata = { title: "Ficha do estudante" };
 // Toda página em (area-logada) precisa desta linha (ver o layout).
 export const instant = false;
 
-type NomeAba = "dados" | "adaptacoes";
+type NomeAba = "dados" | "adaptacoes" | "avaliacoes";
+const ABAS: NomeAba[] = ["dados", "adaptacoes", "avaliacoes"];
 
 const AVISOS = {
   cadastrado: { tipo: "sucesso", texto: "Estudante cadastrado." },
@@ -57,7 +60,7 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
   // Os filtros da lista viajam na URL da ficha, para voltar à mesma lista.
   const filtrosDaLista = montarQuery(lerFiltros(parametros));
   const voltar = enderecoDaLista(lerFiltros(parametros));
-  const aba: NomeAba = parametros.aba === "adaptacoes" ? "adaptacoes" : "dados";
+  const aba: NomeAba = ABAS.find((a) => a === parametros.aba) ?? "dados";
   const resultado = await carregarFicha(id);
 
   if (resultado.situacao === "sem-acesso") return null;
@@ -123,13 +126,20 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
             href: enderecoDaAba("adaptacoes"),
             atual: aba === "adaptacoes",
           },
+          {
+            rotulo: "Avaliações",
+            href: enderecoDaAba("avaliacoes"),
+            atual: aba === "avaliacoes",
+          },
         ]}
       />
 
-      {aba === "dados" ? (
-        <AbaDados ficha={ficha} filtros={filtrosDaLista} />
-      ) : (
+      {aba === "dados" && <AbaDados ficha={ficha} filtros={filtrosDaLista} />}
+      {aba === "adaptacoes" && (
         <ConteudoAdaptacoes alunoId={estudante.id} anoLetivo={estudante.anoLetivo} />
+      )}
+      {aba === "avaliacoes" && (
+        <ConteudoAvaliacoes alunoId={estudante.id} anoLetivo={estudante.anoLetivo} />
       )}
     </div>
   );
@@ -168,7 +178,7 @@ async function AbaDados({ ficha, filtros }: { ficha: Ficha; filtros: string }) {
         estudanteId={estudante.id}
         nome={estudante.nome}
         ativo={estudante.ativo}
-        temAvaliacoes={ficha.temAvaliacoes}
+        numeroAvaliacoes={ficha.numeroAvaliacoes}
         filtros={filtros}
       />
     </section>
@@ -181,6 +191,20 @@ async function ConteudoAdaptacoes({ alunoId, anoLetivo }: { alunoId: string; ano
   if (resultado.situacao === "erro") return <ErroAoCarregar />;
   return (
     <AbaAdaptacoes
+      key={alunoId}
+      alunoId={alunoId}
+      anoLetivoEstudante={anoLetivo}
+      dados={resultado.dados}
+    />
+  );
+}
+
+async function ConteudoAvaliacoes({ alunoId, anoLetivo }: { alunoId: string; anoLetivo: number }) {
+  const resultado = await carregarAvaliacoes(alunoId);
+  if (resultado.situacao === "sem-acesso") return null;
+  if (resultado.situacao === "erro") return <ErroAoCarregar />;
+  return (
+    <AbaAvaliacoes
       key={alunoId}
       alunoId={alunoId}
       anoLetivoEstudante={anoLetivo}

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { obterAcesso } from "@/lib/acesso";
 import { diaEmBrasilia, formatarData, hojeEmBrasilia } from "@/lib/datas";
+import { TIPOS_ACEITOS } from "./avaliacoes";
 import { registrarFalha } from "@/lib/supabase/erros";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { ehUuid, normalizar } from "./filtros";
@@ -136,8 +137,8 @@ export const carregarListaDeEstudantes = cache(
 export type Ficha = {
   estudante: Estudante;
   observacoes: string | null;
-  /** Tem linhas em `avaliacoes`? (enquanto houver, a exclusão fica bloqueada) */
-  temAvaliacoes: boolean;
+  /** Quantas avaliações enviadas (a janela de exclusão diz quantas serão apagadas). */
+  numeroAvaliacoes: number;
 };
 
 /** Um estudante pela id. `null` quando não existe (ou a id nem é um UUID). */
@@ -179,7 +180,7 @@ export const carregarFicha = cache(
       dados: {
         estudante: paraEstudante(linha),
         observacoes: linha.observacoes,
-        temAvaliacoes: (avaliacoes.count ?? 0) > 0,
+        numeroAvaliacoes: avaliacoes.count ?? 0,
       },
     };
   },
@@ -303,6 +304,95 @@ export const carregarAdaptacoes = cache(
           disciplinaId: a.disciplina_id,
           disciplina: a.disciplina_id ? (nomes.get(a.disciplina_id) ?? null) : null,
         })),
+        disciplinas: (disciplinas.data ?? []).map((d) => ({
+          id: d.id,
+          nome: d.nome,
+          ativa: d.ativo,
+        })),
+        hoje: hojeEmBrasilia(),
+      },
+    };
+  },
+);
+
+export type Avaliacao = {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  disciplinaId: string;
+  /** Nome da disciplina, com "(desativada)" quando ela saiu do catálogo. */
+  disciplina: string;
+  anoLetivo: number;
+  trimestre: number;
+  /** "AAAA-MM-DD" em Brasília (para o formulário). */
+  dia: string;
+  /** "dd/mm/aaaa" em Brasília (para mostrar). */
+  diaTexto: string;
+  /** "PDF" ou "Imagem". */
+  tipo: string;
+  tamanhoBytes: number | null;
+};
+
+export type DadosAvaliacoes = {
+  avaliacoes: Avaliacao[];
+  disciplinas: Disciplina[];
+  hoje: string;
+};
+
+/**
+ * Avaliações de um estudante: ano letivo, trimestre e data, da mais recente para a
+ * mais antiga. O caminho do arquivo NÃO vai para o navegador: "Abrir" pede ao
+ * servidor uma URL assinada só no clique.
+ */
+export const carregarAvaliacoes = cache(
+  async (alunoId: string): Promise<Resultado<DadosAvaliacoes>> => {
+    const acesso = await obterAcesso();
+    if (!acesso.autorizado) return { situacao: "sem-acesso" };
+    if (!ehUuid(alunoId)) return { situacao: "erro" };
+
+    const supabase = await criarClienteServidor();
+    const [avaliacoes, disciplinas] = await Promise.all([
+      supabase
+        .from("avaliacoes")
+        .select("id, titulo, descricao, disciplina_id, ano_letivo, trimestre, aplicada_em, tipo_mime, tamanho_bytes")
+        .eq("aluno_id", alunoId)
+        .order("ano_letivo", { ascending: false })
+        .order("trimestre", { ascending: false })
+        .order("aplicada_em", { ascending: false })
+        .order("criado_em", { ascending: false }),
+      supabase.from("disciplinas").select("id, nome, ativo, ordem").order("ordem").order("nome"),
+    ]);
+
+    const falha = avaliacoes.error ?? disciplinas.error;
+    if (falha) {
+      registrarFalha(
+        "carregar as avaliações",
+        falha,
+        avaliacoes.error ? avaliacoes.status : disciplinas.status,
+      );
+      return { situacao: "erro" };
+    }
+
+    const catalogo = new Map((disciplinas.data ?? []).map((d) => [d.id, d]));
+    return {
+      situacao: "ok",
+      dados: {
+        avaliacoes: (avaliacoes.data ?? []).map((a) => {
+          const d = catalogo.get(a.disciplina_id);
+          return {
+            id: a.id,
+            titulo: a.titulo,
+            descricao: a.descricao,
+            disciplinaId: a.disciplina_id,
+            disciplina: d ? (d.ativo ? d.nome : `${d.nome} (desativada)`) : "Disciplina não encontrada",
+            anoLetivo: a.ano_letivo,
+            trimestre: a.trimestre,
+            dia: diaEmBrasilia(a.aplicada_em),
+            diaTexto: formatarData(a.aplicada_em),
+            tipo: TIPOS_ACEITOS[a.tipo_mime]?.palavra ?? "Arquivo",
+            tamanhoBytes: a.tamanho_bytes,
+          };
+        }),
         disciplinas: (disciplinas.data ?? []).map((d) => ({
           id: d.id,
           nome: d.nome,
