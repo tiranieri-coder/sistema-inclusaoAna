@@ -1,11 +1,11 @@
 # Antigravity – Back-end (Supabase)
 
-**Situação:** B1 aceita em 03/12/2026. B2 devolvida em 03/12/2026: corrigir o que está em `docs/tarefas/B2-devolucao.md` (tempo real, link mágico, Supabase local enxuto).
+**Situação:** B1 aceita em 03/12/2026. B2 aceita em 03/12/2026 (2ª entrega). Em andamento: B3 (`docs/tarefas/B3.md`).
 
 ## Tarefas
 - ✅ B1 — Modelagem e migrations
-- 🔁 B2 — RLS, auditoria, Storage privado e Realtime
-- ⏳ B3 — Tipos TypeScript e contrato de dados
+- ✅ B2 — RLS, auditoria, Storage privado e tempo real por canal privado
+- 🔨 B3 — Tipos TypeScript e contrato de dados
 - ⏳ B4 — Funções dos relatórios trimestral e anual (Fase 3)
 - ⏳ B5 — Revisão de segurança (Fase 4)
 
@@ -30,7 +30,7 @@
 - `audit_log` registra quem criou, alterou ou excluiu o quê e quando
 
 ## Realtime
-- Habilitado nas tabelas que a interface acompanha ao vivo
+- Avisos mínimos (tabela, operação, id) por canal privado, enviados pelo banco; nenhuma tabela na publicação `supabase_realtime`
 
 ## Relatórios
 - Trimestral: atividades propostas, adaptações aplicadas e evolução
