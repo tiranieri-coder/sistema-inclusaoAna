@@ -1,11 +1,11 @@
 # Opus – Front-end
 
-**Situação:** O1 aceita em 03/12/2026. O2 aceita em 03/12/2026. Próxima: O3 (ficha do estudante), quando o Orquestrador despachar.
+**Situação:** O1 aceita em 03/12/2026. O2 aceita em 03/12/2026. O3 despachada em 03/12/2026 (especificação em `docs/tarefas/O3.md`).
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
 - ✅ O2 — Lista de estudantes com busca e filtros
-- ⏳ O3 — Ficha do estudante: abas Dados e Adaptações
+- 🔨 O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
 - ⏳ O6 — Tempo real em todas as abas
