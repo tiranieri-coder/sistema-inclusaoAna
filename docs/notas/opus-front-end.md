@@ -1,10 +1,10 @@
 # Opus – Front-end
 
-**Situação:** O1 aceita em 03/12/2026. Próxima: O2, depois que a B2 e a B3 (tipos) forem aceitas.
+**Situação:** O1 aceita em 03/12/2026. Em andamento: O2 (`docs/tarefas/O2.md`).
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
-- ⏳ O2 — Lista de estudantes com busca e filtros
+- 🔨 O2 — Lista de estudantes com busca e filtros
 - ⏳ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
