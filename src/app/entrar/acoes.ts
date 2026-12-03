@@ -1,0 +1,140 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  PAGINA_ENTRAR,
+  PAGINA_INICIAL,
+  ROTA_RETORNO,
+} from "@/lib/supabase/config";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+export type EstadoFormulario = {
+  /** Mensagem geral (erro ou confirmação) mostrada no topo do formulário. */
+  mensagem?: string;
+  tipo?: "erro" | "sucesso";
+  erros?: { email?: string; senha?: string };
+  /** Devolvido para o campo não perder o que foi digitado. */
+  email?: string;
+};
+
+const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function lerEmail(formData: FormData) {
+  return String(formData.get("email") ?? "").trim().toLowerCase();
+}
+
+function validarEmail(email: string): string | undefined {
+  if (!email) return "Digite seu e-mail.";
+  if (!EMAIL_VALIDO.test(email))
+    return "Confira o e-mail. Ele deve ter o formato nome@escola.com.br.";
+  return undefined;
+}
+
+function muitasTentativas(status?: number, codigo?: string) {
+  return status === 429 || codigo === "over_request_rate_limit" || codigo === "over_email_send_rate_limit";
+}
+
+export async function entrarComSenha(
+  _anterior: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  const email = lerEmail(formData);
+  const senha = String(formData.get("senha") ?? "");
+
+  const erros: EstadoFormulario["erros"] = {};
+  const erroEmail = validarEmail(email);
+  if (erroEmail) erros.email = erroEmail;
+  if (!senha) erros.senha = "Digite sua senha.";
+  if (erros.email || erros.senha) {
+    return {
+      tipo: "erro",
+      mensagem: "Faltam informações para entrar. Confira os campos marcados.",
+      erros,
+      email,
+    };
+  }
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password: senha,
+  });
+
+  if (error) {
+    if (muitasTentativas(error.status, error.code)) {
+      return {
+        tipo: "erro",
+        mensagem: "Foram muitas tentativas seguidas. Espere alguns minutos e tente de novo.",
+        email,
+      };
+    }
+    if (error.code === "invalid_credentials" || error.status === 400) {
+      return {
+        tipo: "erro",
+        mensagem: "E-mail ou senha incorretos. Confira e tente de novo.",
+        email,
+      };
+    }
+    return {
+      tipo: "erro",
+      mensagem: "Não foi possível entrar agora. Tente de novo em instantes.",
+      email,
+    };
+  }
+
+  redirect(PAGINA_INICIAL);
+}
+
+export async function pedirLinkDeEntrada(
+  _anterior: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  const email = lerEmail(formData);
+  const erroEmail = validarEmail(email);
+  if (erroEmail) {
+    return { tipo: "erro", erros: { email: erroEmail }, email };
+  }
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      // Nunca cria conta: as contas são criadas pela equipe de TI.
+      shouldCreateUser: false,
+      emailRedirectTo: `${await origemDoSite()}${ROTA_RETORNO}`,
+    },
+  });
+
+  // Limite de envio é o único erro que mostramos: ele não revela se o e-mail existe.
+  if (error && muitasTentativas(error.status, error.code)) {
+    return {
+      tipo: "erro",
+      mensagem: "Foram muitos pedidos seguidos. Espere alguns minutos e peça de novo.",
+      email,
+    };
+  }
+
+  // Mesma resposta para e-mail cadastrado ou não, para não revelar quem tem acesso.
+  return {
+    tipo: "sucesso",
+    mensagem:
+      "Se este e-mail tiver acesso à plataforma, enviamos um link de entrada. Abra o e-mail e toque no link. Ele vale por pouco tempo.",
+    email,
+  };
+}
+
+export async function sair() {
+  const supabase = await criarClienteServidor();
+  await supabase.auth.signOut();
+  redirect(PAGINA_ENTRAR);
+}
+
+async function origemDoSite() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const protocolo =
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  return `${protocolo}://${host}`;
+}
