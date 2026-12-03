@@ -1,6 +1,6 @@
 # Antigravity – Back-end (Supabase)
 
-**Situação:** B1 aceita em 03/12/2026. B2 aceita em 03/12/2026 (2ª entrega). B3 aceita em 03/12/2026. Próxima: B4 (Fase 3), quando o Orquestrador despachar.
+**Situação:** B1 aceita em 03/12/2026. B2 aceita em 03/12/2026 (2ª entrega). B3 aceita em 03/12/2026. Em andamento: B6. Depois: B4 (Fase 3), quando o Orquestrador despachar.
 
 ## Tarefas
 - ✅ B1 — Modelagem e migrations
@@ -8,6 +8,7 @@
 - ✅ B3 — Tipos TypeScript e contrato de dados
 - ⏳ B4 — Funções dos relatórios trimestral e anual (Fase 3)
 - ⏳ B5 — Revisão de segurança (Fase 4)
+- 🔨 B6 — Função que lista arquivos sem registro no bucket e auditoria da remoção de arquivos (despachada em 03/12/2026; especificação em `docs/tarefas/B6.md`)
 
 ## Tabelas
 `alunos`, `aluno_matriculas`, `anos_series`, `disciplinas`, `niveis_competencia`, `deficiencias`, `aluno_deficiencias`, `adaptacoes`, `paee`, `pei`, `estudos_caso`, `avaliacoes`, `competencias`, `avaliacao_competencias`, `relatorios`, `usuarios_autorizados`, `audit_log`
