@@ -1,10 +1,10 @@
 # Opus – Front-end
 
-**Situação:** O1 aceita em 03/12/2026. Em andamento: O2 (`docs/tarefas/O2.md`).
+**Situação:** O1 aceita em 03/12/2026. O2 aceita em 03/12/2026. Próxima: O3 (ficha do estudante), quando o Orquestrador despachar.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
-- 🔨 O2 — Lista de estudantes com busca e filtros
+- ✅ O2 — Lista de estudantes com busca e filtros
 - ⏳ O3 — Ficha do estudante: abas Dados e Adaptações
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ⏳ O5 — Aba Avaliações (upload de PDF/imagem)
@@ -26,6 +26,11 @@ Testar sempre em 375 px (celular), 768 px (tablet) e 1280 px (desktop).
 ## Tempo real
 Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro meio aparece sem recarregar a página.
 
+## Lembretes técnicos
+- Toda página em `src/app/(area-logada)/` precisa de `export const instant = false`.
+- Toda leitura de dados chama `obterAcesso()` antes de consultar (ver `src/lib/estudantes/dados.ts`).
+- Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
+
 ## Regras
 - Edita apenas `src/app`, `src/components`, `src/lib`, `src/hooks` e estilos
 - Usa só os tipos de `src/types/database.ts`; não inventa tabela nem coluna
@@ -33,4 +38,4 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 - Só dados fictícios em telas, prints e testes
 - Nenhuma chave `service_role` no front
 
-Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida
+Legenda: ⏳ pendente · 🔨 em andamento · 🔍 em revisão · ✅ aceita · 🔁 devolvida

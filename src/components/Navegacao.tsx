@@ -18,7 +18,8 @@ export function Navegacao() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                aria-current={ativo ? "page" : undefined}
+                // "page" só na própria página; dentro dela (ex.: ficha), "true".
+                aria-current={caminho === item.href ? "page" : ativo ? "true" : undefined}
                 className={[
                   "inline-flex min-h-11 items-center border-b-4 px-3 font-semibold text-branco",
                   ativo

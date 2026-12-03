@@ -61,6 +61,27 @@ body {
   outline-color: var(--color-amarelo);
 }
 
+/*
+ * Cartão clicável: o link (nome do estudante) se estende por cima do cartão inteiro,
+ * então a área de toque é o cartão todo, mas o leitor de tela lê só o nome.
+ * O contorno de foco aparece em volta do cartão. O cartão precisa de `relative`.
+ */
+.link-cartao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+}
+
+.link-cartao:focus-visible {
+  outline: none;
+}
+
+.link-cartao:focus-visible::after {
+  outline: 3px solid var(--color-azul);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

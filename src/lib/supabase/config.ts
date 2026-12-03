@@ -10,6 +10,24 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
   );
 }
 
+/**
+ * Endereço público do site (ex.: https://plataforma.exemplo.com.br), usado no link
+ * mágico. Vem de NEXT_PUBLIC_SITE_URL, nunca do cabeçalho Host da requisição.
+ * Se faltar ou for inválido, devolve null: quem chama deixa o Supabase usar o
+ * "Site URL" configurado no painel dele, e a página continua funcionando.
+ */
+export function enderecoDoSite(): string | null {
+  const valor = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!valor) return null;
+  try {
+    const url = new URL(valor);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 /** Página inicial da área logada. */
 export const PAGINA_INICIAL = "/estudantes";
 /** Tela de entrada. */

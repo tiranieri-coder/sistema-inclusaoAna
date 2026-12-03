@@ -1,11 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   PAGINA_ENTRAR,
   PAGINA_INICIAL,
   ROTA_RETORNO,
+  enderecoDoSite,
 } from "@/lib/supabase/config";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -96,13 +96,17 @@ export async function pedirLinkDeEntrada(
     return { tipo: "erro", erros: { email: erroEmail }, email };
   }
 
+  // Endereço de retorno vem da configuração (NEXT_PUBLIC_SITE_URL), nunca do
+  // cabeçalho Host. Sem a variável, o Supabase usa o "Site URL" dele.
+  const site = enderecoDoSite();
+
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
       // Nunca cria conta: as contas são criadas pela equipe de TI.
       shouldCreateUser: false,
-      emailRedirectTo: `${await origemDoSite()}${ROTA_RETORNO}`,
+      ...(site ? { emailRedirectTo: `${site}${ROTA_RETORNO}` } : {}),
     },
   });
 
@@ -128,13 +132,4 @@ export async function sair() {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
   redirect(PAGINA_ENTRAR);
-}
-
-async function origemDoSite() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const protocolo =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-  return `${protocolo}://${host}`;
 }

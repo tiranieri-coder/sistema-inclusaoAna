@@ -7,18 +7,21 @@ import {
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL,
 } from "@/lib/supabase/config";
+import { falhaDeConexao } from "@/lib/supabase/erros";
+import type { Database } from "@/types/database";
 
 /**
  * Roda no servidor antes de cada página:
  * 1. renova a sessão do Supabase (grava os cookies novos na resposta);
  * 2. valida a sessão com o próprio Supabase (getUser), sem confiar só na presença do cookie;
- * 3. quem não entrou vai para /entrar; quem já entrou e abre /entrar vai para a página inicial.
+ * 3. quem não entrou vai para /entrar; quem já entrou e abre /entrar vai para a página inicial;
+ * 4. se o Supabase estiver fora do ar, deixa passar: o layout mostra a tela de falha de conexão.
  * A autorização (usuarios_autorizados) é conferida de novo no layout da área logada.
  */
 export async function proxy(request: NextRequest) {
   let resposta = NextResponse.next({ request });
 
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -41,7 +44,15 @@ export async function proxy(request: NextRequest) {
   // Não coloque nada entre a criação do cliente e o getUser().
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+
+  // Supabase fora do ar (rede, tempo esgotado, 5xx): não dá para saber se a sessão
+  // vale. Não manda para /entrar; o layout da área logada confere de novo e mostra
+  // "Não foi possível conectar", sem nenhum dado. Qualquer outro erro segue abaixo.
+  if (!user && falhaDeConexao(error)) {
+    return resposta;
+  }
 
   const { pathname } = request.nextUrl;
   const rotaDeEntrada =
