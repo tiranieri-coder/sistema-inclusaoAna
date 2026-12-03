@@ -1,9 +1,9 @@
 # Contrato de Dados — Plataforma de Inclusão (AEE · Colégio Ranieri)
 
-**Versão:** 1.2 (Tarefas B1 + B2 com Broadcast privado e link mágico PT-BR)  
+**Versão:** 1.2 (Contrato fechado — B1 + B2 + B3)  
 **Data:** 03/12/2026  
 **Responsável:** Back-end (Supabase / PostgreSQL 17)  
-**Consumidor:** Front-end (Next.js App Router) — a interface só deve consumir tabelas, colunas e regras descritas neste documento.
+**Consumidor:** Front-end (Next.js App Router) — a interface só deve consumir tabelas, colunas, tipos (`src/types/database.ts`) e regras descritas neste documento.
 
 ---
 
@@ -251,7 +251,7 @@ Lista fechada de usuários autenticados pelo Supabase Auth autorizados a operar 
 ---
 
 ### 4.2. `audit_log` (Migration 01)
-Trilha imutável de auditoria (LGPD) registrando criações, alterações e exclusões. Os gatilhos de preenchimento automático serão instalados na tarefa B2.
+Trilha imutável de auditoria (LGPD) registrando criações, alterações e exclusões. É preenchida automaticamente pelo gatilho `private.registrar_audit_log()` em todas as 16 tabelas do esquema `public` (exceto a própria `audit_log`), ignorando `UPDATE` sem mudança efetiva; pela API, é somente leitura para usuários autorizados ativos.
 
 | Coluna | Tipo | Obrigatória | Padrão | Significado |
 |---|---|---|---|---|
@@ -709,7 +709,41 @@ const canal = supabase
 
 ---
 
-## 7. Dúvidas em aberto (para confirmação pedagógica / próximas tarefas)
+## 7. Tipos TypeScript
+
+- **Arquivo gerado:** `src/types/database.ts` (codificação **UTF-8 sem BOM**, quebras de linha **LF**, contendo exclusivamente as 17 tabelas do esquema `public`; o esquema `private` não é exposto e não entra).
+- **Propriedade:** mantido apenas pelo back-end; o front-end apenas importa os tipos.
+- **Como regerar (após qualquer migration futura):** com o Supabase local rodando, execute:
+  ```bash
+  npm run tipos:banco
+  ```
+  *(No PowerShell desta máquina, use `npm.cmd run tipos:banco`. O script executa `supabase gen types typescript --schema public` contra o banco local e grava `src/types/database.ts` de forma determinística em UTF-8 sem BOM e LF.)*
+- **Exemplo mínimo de uso no front-end:**
+  ```ts
+  import type {
+    Database,
+    Tables,
+    TablesInsert,
+    TablesUpdate,
+  } from '@/types/database'
+
+  // Linha retornada por SELECT em public.alunos
+  type Aluno = Tables<'alunos'>
+
+  // Payload aceito em INSERT em public.alunos
+  type NovoAluno = TablesInsert<'alunos'>
+
+  // Payload aceito em UPDATE em public.alunos
+  type AtualizacaoAluno = TablesUpdate<'alunos'>
+
+  // Ao criar o cliente Supabase (navegador ou servidor), passe <Database>:
+  // createBrowserClient<Database>(url, anonKey)
+  // createServerClient<Database>(url, anonKey, { cookies })
+  ```
+
+---
+
+## 8. Dúvidas em aberto (para confirmação pedagógica / próximas tarefas)
 
 Nenhuma regra pedagógica foi inventada neste contrato. Os pontos abaixo permanecem abertos até confirmação com a professora Ana Karla ou o colégio:
 
