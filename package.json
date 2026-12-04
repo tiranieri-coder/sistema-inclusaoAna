@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "tipos:banco": "node -e \"const {spawnSync}=require('child_process'),fs=require('fs'),path=require('path');const args=['--yes','supabase','gen','types','typescript','--schema','public'];const isWin=process.platform==='win32';const r=spawnSync(isWin?'cmd.exe':'npx',isWin?['/c','npx.cmd',...args]:args,{encoding:'utf8',maxBuffer:10*1024*1024});if(r.status!==0){process.stderr.write(r.stderr||'');process.exit(r.status||1);}const out=(r.stdout||'').replace(/^\\uFEFF/,'').replace(/\\r\\n/g,'\\n').trimEnd()+'\\n';if(!out.includes('export type Database')){process.stderr.write('Saida inesperada do gerador de tipos.\\n');process.exit(1);}fs.mkdirSync(path.dirname('src/types/database.ts'),{recursive:true});fs.writeFileSync('src/types/database.ts',out,'utf8');\""
   },
   "dependencies": {
@@ -18,12 +19,14 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   }
 }

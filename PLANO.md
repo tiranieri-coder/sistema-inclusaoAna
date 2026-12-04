@@ -4,7 +4,7 @@
 > Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida · ⛔ bloqueada (depende do usuário)
 
 **Fase atual:** 1 — Fundação
-**Tarefas aceitas:** 15 de 26 (58%)
+**Tarefas aceitas:** 16 de 26 (62%)
 **Último deploy:** nenhum ainda (prévia local em http://localhost:3000)
 **Última atualização:** 03/12/2026
 
@@ -90,7 +90,7 @@ Validação de toda entrega de front: build sem erros, console limpo, 375 / 768 
 
 | ID | Responsável | Tarefa | Critérios de aceite | Estado |
 |---|---|---|---|---|
-| A2-4 | Antigravity #2 | Testes unitários a partir da especificação do Orquestrador | Todos passam; cobrem exatamente os casos especificados | 🔨 |
+| A2-4 | Antigravity #2 | Testes unitários a partir da especificação do Orquestrador | Todos passam; cobrem exatamente os casos especificados | ✅ |
 | A2-5 | Antigravity #2 | Testes e2e com Playwright | Fluxos principais passam com dados fictícios | ⏳ |
 | A2-6 | Antigravity #2 | `README.md` e `docs/checklist-deploy.md` | Um novo técnico consegue rodar o projeto só com o README | ⏳ |
 | B5 | Antigravity | Revisão de segurança (advisors, RLS com usuário não autorizado, Storage) | Sem alerta crítico; relatório com evidências | ⏳ |
@@ -185,3 +185,4 @@ Contraste mínimo WCAG AA. Atenção: texto branco sobre amarelo e amarelo sobre
 | 04/12/2026 | O9 | 🔨 despachada | Especificação em `docs/tarefas/O9.md`. Decisões do Orquestrador: (1) a limpeza roda no servidor, depois da resposta de um envio bem-sucedido (`after()` do Next), sem atrasar a tela; (2) até 100 arquivos por envio; (3) antes de remover, o site confere de novo que nenhum dos caminhos tem linha em `avaliacoes`; (4) tudo o que a função do banco listar sai, sem filtro por formato do caminho, porque o bucket é só das avaliações; (5) falha na limpeza nunca muda o resultado do envio; o log leva só a quantidade |
 | 04/12/2026 | O9 | ✅ aceito | Testado pelo Orquestrador no build de produção (porta 3001), banco local com o seed, só dados fictícios. `npx tsc --noEmit`, `npm run lint` e `npm run build` sem erro; nenhuma chave secreta, variável ou dependência nova; só os arquivos permitidos. Arquivos enviados pela API com a conta da professora e envelhecidos no banco; envios pela tela com a conta do técnico. (1) Dois antigos sem linha, um antigo com linha e um recente sem linha: depois do envio, só os dois antigos sem linha saíram; 2 linhas no `audit_log` em nome do técnico; uma linha no log só com a quantidade. (2) Envio sem nada para limpar: nenhuma linha no log. (3) Função do banco sem permissão: "Avaliação enviada.", nada removido, uma linha de falha no log. (4) Envio recusado no servidor (bytes trocados no caminho): nenhuma limpeza e o arquivo recusado não ficou. (5) 150 antigos sem linha: o primeiro envio removeu 100 e o segundo 50, com 150 linhas de auditoria em nome do técnico. Tempo do clique até a avaliação aparecer: entre 0,9 e 1,7 s, igual com 0 ou 100 arquivos para limpar. As 6 avaliações gravadas continuaram com o arquivo no bucket. Log do servidor sem caminho, nome, e-mail ou token. Não testado: `after()` na Vercel (só no `next start`) e a limpeza no projeto real, que depende de aplicar a migration da B6 |
 | 04/12/2026 | A2-4 | 🔨 despachada | Especificação em `docs/tarefas/A2-4.md` (escrita em 03/12/2026): Vitest, só funções puras, casos numerados com o valor esperado; teste que falhar fica falhando e vai para o relatório; `src/**` não pode ser alterado |
+| 04/12/2026 | A2-4 | ✅ aceito | Testado pelo Orquestrador. `npm test`: 9 arquivos, 285 testes, todos passam; os 285 números de caso da especificação foram executados, sem repetido, sem caso a mais e sem teste pulado. Valores esperados conferidos contra a especificação por comparação de texto e por amostra. Troquei de propósito dois valores esperados (D-01 e AV-61): os dois testes falharam e o comando saiu com erro; desfeito, voltou a 285 de 285. `npx tsc --noEmit`, `npm run lint` e `npm run build` sem erro; `src/**`, `supabase/**` e as configurações não foram tocados; só entraram `vitest`, `vite-tsconfig-paths` e `@types/node@24` (desenvolvimento); `npm audit` das dependências de produção sem alerta. Observação que não impede o aceite: o Vitest 5 avisa que já resolve os atalhos do `tsconfig` sozinho e que o plugin `vite-tsconfig-paths` pode sair; fica para a A2-6 decidir junto com o README |
