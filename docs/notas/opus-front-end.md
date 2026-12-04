@@ -1,6 +1,6 @@
 # Opus – Front-end
 
-**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
+**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. Em andamento: O9 (despachada em 04/12/2026). A O4 espera os modelos de PAEE e PEI da professora.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
@@ -9,6 +9,7 @@
 - ⏳ O4 — Abas PAEE, PEI e Estudos de caso
 - ✅ O5 — Aba Avaliações (upload de PDF/imagem) (aceita em 03/12/2026, depois de uma devolução)
 - ✅ O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (aceita em 03/12/2026, depois de uma devolução)
+- 🔨 O9 — Limpeza dos arquivos sem registro depois de um envio (especificação em `docs/tarefas/O9.md`)
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
 
