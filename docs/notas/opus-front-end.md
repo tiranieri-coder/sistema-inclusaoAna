@@ -1,6 +1,6 @@
 # Opus – Front-end
 
-**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. O9 aceita em 04/12/2026. O10 aceita em 04/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
+**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. O9 aceita em 04/12/2026. O10 aceita em 04/12/2026. O11 aceita em 04/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
@@ -11,6 +11,7 @@
 - ✅ O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (aceita em 03/12/2026, depois de uma devolução)
 - ✅ O9 — Limpeza dos arquivos sem registro depois de um envio (aceita em 04/12/2026)
 - ✅ O10 — Correções de segurança do site (aceita em 04/12/2026, depois de uma devolução; relatório em `docs/tarefas/O10-relatorio.md`)
+- ✅ O11 — O aviso depois de um redirecionamento aparece sempre (aceita em 04/12/2026; relatório em `docs/tarefas/O11-relatorio.md`)
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
 
@@ -40,6 +41,7 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 - Cookie de sessão (O10): `OPCOES_COOKIE_SESSAO` e `NOME_COOKIE_SESSAO` em `src/lib/supabase/config.ts` (Secure em produção). Todo `createServerClient` passa `cookieOptions: OPCOES_COOKIE_SESSAO`.
 - Caminho de arquivo lido do banco (O10): antes de remover ou assinar, `caminhoDoEstudante` / `soDaPastaDoEstudante`. Em `confirmarEnvio`, `descartar` nunca remove arquivo que já tem linha.
 - `<dialog>` modal: todo efeito que chama `showModal()` precisa de limpeza que feche a janela (a página escondida pelo Next com janela aberta deixa o documento inteiro inerte).
+- Estado que vem da URL (O11): ler com `useSearchParams()` a cada mudança, nunca só em `useState(() => …)` na primeira montagem: a página guardada pelo Next volta com o estado antigo. Mensagem passageira se zera na limpeza de um `useLayoutEffect` (roda quando o Next esconde a página). O lint barra `setState` direto no corpo de efeito: use temporizador ou limpeza.
 - Busca em objeto por chave vinda de fora: `Object.hasOwn(...)`.
 - O Next 16 guarda a página anterior escondida no documento: testes automáticos precisam filtrar elementos visíveis.
 - Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
