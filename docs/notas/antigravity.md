@@ -1,6 +1,6 @@
 # Antigravity – Back-end (Supabase)
 
-**Situação:** B1, B2 e B3 aceitas em 03/12/2026. B6 aceita em 04/12/2026 (ainda não aplicada no projeto real). Depois: B4 (Fase 3), quando o Orquestrador despachar.
+**Situação:** B1, B2 e B3 aceitas em 03/12/2026. B6 aceita em 04/12/2026 (ainda não aplicada no projeto real). Em andamento: B5 (revisão de segurança, despachada em 04/12/2026; `docs/tarefas/B5.md`). Depois: B4 (Fase 3).
 
 ## Tarefas
 - ✅ B1 — Modelagem e migrations
