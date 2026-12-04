@@ -357,7 +357,11 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "arquivos_sem_registro":
+{ Args: { "p_limite"?: number }; Returns: {
+              "caminho": string,"criado_em": string
+            }[]
+                           }
           }
           Enums: {
             [_ in never]: never

@@ -1,9 +1,9 @@
 # Contrato de Dados — Plataforma de Inclusão (AEE · Colégio Ranieri)
 
-**Versão:** 1.2 (Contrato fechado — B1 + B2 + B3)  
-**Data:** 03/12/2026  
+**Versão:** 1.3 (Contrato atualizado — B1 + B2 + B3 + B6)  
+**Data:** 04/12/2026  
 **Responsável:** Back-end (Supabase / PostgreSQL 17)  
-**Consumidor:** Front-end (Next.js App Router) — a interface só deve consumir tabelas, colunas, tipos (`src/types/database.ts`) e regras descritas neste documento.
+**Consumidor:** Front-end (Next.js App Router) — a interface só deve consumir tabelas, colunas, funções RPC, tipos (`src/types/database.ts`) e regras descritas neste documento.
 
 ---
 
@@ -16,7 +16,7 @@
 - **Autoria e histórico de edição:** todas as tabelas de negócio e catálogos possuem `criado_por`, `atualizado_por`, `criado_em` e `atualizado_em`. Os gatilhos `public.atualizar_timestamp()` e `private.preencher_autoria()` garantem que esses campos sejam preenchidos e protegidos **pelo banco** (o cliente nunca consegue falsificar `criado_por`, `atualizado_por` ou datas; apenas `postgres`/`service_role` sem sessão de usuário podem informar valores explícitos em seeds/painel).
 - **Ano letivo e trimestres:** o ano letivo é composto por **3 trimestres** (`1`, `2` ou `3`) e aceita anos entre **`2000` e `2100`**, validados por restrições `CHECK` no banco.
 - **Preservação do histórico anual:** o estudante mantém um único `alunos.id` ao longo de toda a sua trajetória escolar. A tabela `alunos` guarda a enturmação vigente (`ano_letivo`, `ano_serie_id`, `turma`), e um gatilho automático (`public.sincronizar_matricula_aluno()`) registra/atualiza o retrato anual em `aluno_matriculas` sempre que um estudante é criado ou tem seu ano/série/turma alterado. Assim, anos anteriores permanecem consultáveis com o ano/série e a turma exatos daquele período.
-- **Segurança e LGPD (fechada na B2):** **RLS está habilitado em 100% das 17 tabelas** com policies explícitas restritas a usuários autenticados e ativos em `usuarios_autorizados` (via `private.usuario_autorizado()`). Privilégios mínimos aplicados (`anon` sem acesso algum ao esquema `public`; `authenticated` sem `TRUNCATE`, `REFERENCES` ou `TRIGGER`, e apenas `SELECT` em `usuarios_autorizados` e `audit_log`). Trilha de auditoria automática ativa nas 16 tabelas, bucket privado `avaliacoes-adaptadas` configurado no Storage e tempo real entregue exclusivamente por **Broadcast privado a partir do banco** (`realtime.send` + RLS em `realtime.messages`), com mensagem mínima sem dados sensíveis e **nenhuma** tabela na publicação `supabase_realtime` (ver seção 6.4).
+- **Segurança e LGPD (B2 + B6):** **RLS está habilitado em 100% das 17 tabelas** com policies explícitas restritas a usuários autenticados e ativos em `usuarios_autorizados` (via `private.usuario_autorizado()`). Privilégios mínimos aplicados (`anon` sem acesso algum ao esquema `public`; `authenticated` sem `TRUNCATE`, `REFERENCES` ou `TRIGGER`, e apenas `SELECT` em `usuarios_autorizados` e `audit_log`). Trilha de auditoria automática ativa nas 16 tabelas de `public` e na remoção de arquivos do bucket privado `avaliacoes-adaptadas` (`storage.objects`), função segura `public.arquivos_sem_registro()` para localização de arquivos sem linha após 24 horas (ver seção 6.3.1), e tempo real entregue exclusivamente por **Broadcast privado a partir do banco** (`realtime.send` + RLS em `realtime.messages`), com mensagem mínima sem dados sensíveis e **nenhuma** tabela na publicação `supabase_realtime` (ver seção 6.4).
 - **Catálogos estruturais na B1:** apenas os anos/séries inequívocos (1º ao 5º ano do Fundamental I, 6º ao 9º ano do Fundamental II e 1ª à 3ª série do Ensino Médio) vêm pré-cadastrados em `anos_series`. Educação Infantil, `disciplinas`, `deficiencias` e `niveis_competencia` iniciam vazios para não inventar regras pedagógicas.
 
 ---
@@ -251,7 +251,11 @@ Lista fechada de usuários autenticados pelo Supabase Auth autorizados a operar 
 ---
 
 ### 4.2. `audit_log` (Migration 01)
-Trilha imutável de auditoria (LGPD) registrando criações, alterações e exclusões. É preenchida automaticamente pelo gatilho `private.registrar_audit_log()` em todas as 16 tabelas do esquema `public` (exceto a própria `audit_log`), ignorando `UPDATE` sem mudança efetiva; pela API, é somente leitura para usuários autorizados ativos.
+Trilha imutável de auditoria (LGPD) registrando criações, alterações e exclusões. É preenchida automaticamente:
+1. pelo gatilho `private.registrar_audit_log()` em todas as 16 tabelas do esquema `public` (exceto a própria `audit_log`), ignorando `UPDATE` sem mudança efetiva; e
+2. pelo gatilho `AFTER DELETE` `avaliacoes_adaptadas_registrar_exclusao_audit_log` em `storage.objects` (`private.registrar_exclusao_storage_avaliacoes()`), registrando toda remoção de arquivo do bucket `avaliacoes-adaptadas` (`esquema = 'storage'`, `tabela = 'objects'`, `operacao = 'DELETE'`).
+
+Pela API, `audit_log` é somente leitura para usuários autorizados ativos.
 
 | Coluna | Tipo | Obrigatória | Padrão | Significado |
 |---|---|---|---|---|
@@ -605,24 +609,29 @@ Todas as chaves estrangeiras tiveram seu comportamento `ON DELETE` escolhido exp
 
 ---
 
-## 6. Segurança e acesso (implementado na B2)
+## 6. Segurança e acesso
 
 ### 6.1. Matriz de permissões por perfil
 
 A autorização é avaliada pela função `private.usuario_autorizado()` (`SECURITY DEFINER`, `STABLE`, `SET search_path = ''`, fora dos esquemas expostos pela Data API), invocada como `(select private.usuario_autorizado())` em todas as policies de RLS.
 
-| Perfil | 15 tabelas pedagógicas e catálogos | `usuarios_autorizados` | `audit_log` | Bucket `avaliacoes-adaptadas` (Storage) | Tempo real (Broadcast privado em `realtime.messages`) |
-|---|---|---|---|---|---|
-| **Anônimo (`anon`)** | Sem nenhum privilégio no esquema `public` (erro `42501` / HTTP `401`) | Bloqueado | Bloqueado | Bloqueado (nem URL pública funciona) | Entrada no canal recusada; 0 eventos (nem avisos vazios) |
-| **Autenticado não autorizado** (sem linha em `usuarios_autorizados`) | Leitura vazia (`[]`); escrita negada (`42501` / HTTP `403`) | Leitura vazia; escrita negada | Leitura vazia; escrita negada | Bloqueado (upload, leitura, URL assinada, alteração e remoção negados) | Entrada no canal recusada; 0 eventos (nem `DELETE`) |
-| **Autorizado inativo** (`usuarios_autorizados.ativo = false`) | Leitura vazia (`[]`); escrita negada (corte imediato) | Leitura vazia; escrita negada | Leitura vazia; escrita negada | Bloqueado imediatamente | Entrada no canal recusada; 0 eventos |
-| **Autorizado ativo** (`usuarios_autorizados.ativo = true`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` (sem `TRUNCATE`, `REFERENCES`, `TRIGGER`) | Apenas `SELECT` pela API (administração exclusiva da TI) | Apenas `SELECT` pela API (gravação exclusiva via gatilhos) | `SELECT` (via URL assinada), `INSERT` (upload), `UPDATE` (substituição/upsert) e `DELETE` (remoção) | Recebe (`SELECT`) avisos mínimos de `broadcast` nos 15 tópicos `tabela:<nome>`; não envia broadcast pelo cliente e sem Presence |
-| **TI / Painel Supabase (`postgres` / `service_role`)** | Acesso administrativo completo (bypass de RLS) | Gerencia quem entra e desativa (`ativo = false`) | Leitura e manutenção administrativa | Gestão administrativa | Gatilho `private.notificar_mudanca_realtime()` dispara broadcast privado |
+| Perfil | 15 tabelas pedagógicas e catálogos | `usuarios_autorizados` | `audit_log` | Bucket `avaliacoes-adaptadas` (Storage) | RPC `public.arquivos_sem_registro` | Tempo real (Broadcast privado em `realtime.messages`) |
+|---|---|---|---|---|---|---|
+| **Anônimo (`anon`)** | Sem nenhum privilégio no esquema `public` (erro `42501` / HTTP `401`) | Bloqueado | Bloqueado | Bloqueado (nem URL pública funciona) | Sem `EXECUTE` (`42501` / HTTP `401`) | Entrada no canal recusada; 0 eventos (nem avisos vazios) |
+| **Autenticado não autorizado** (sem linha em `usuarios_autorizados`) | Leitura vazia (`[]`); escrita negada (`42501` / HTTP `403`) | Leitura vazia; escrita negada | Leitura vazia; escrita negada | Bloqueado (upload, leitura, URL assinada, alteração e remoção negados) | Retorna `[]` (0 linhas) | Entrada no canal recusada; 0 eventos (nem `DELETE`) |
+| **Autorizado inativo** (`usuarios_autorizados.ativo = false`) | Leitura vazia (`[]`); escrita negada (corte imediato) | Leitura vazia; escrita negada | Leitura vazia; escrita negada | Bloqueado imediatamente | Retorna `[]` (0 linhas) | Entrada no canal recusada; 0 eventos |
+| **Autorizado ativo** (`usuarios_autorizados.ativo = true`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` (sem `TRUNCATE`, `REFERENCES`, `TRIGGER`) | Apenas `SELECT` pela API (administração exclusiva da TI) | Apenas `SELECT` pela API (gravação exclusiva via gatilhos) | `SELECT` (via URL assinada), `INSERT` (upload), `UPDATE` (substituição/upsert) e `DELETE` (remoção) | Lista arquivos sem registro no bucket há mais de 24 h | Recebe (`SELECT`) avisos mínimos de `broadcast` nos 15 tópicos `tabela:<nome>`; não envia broadcast pelo cliente e sem Presence |
+| **TI / Painel Supabase (`postgres` / `service_role`)** | Acesso administrativo completo (bypass de RLS) | Gerencia quem entra e desativa (`ativo = false`) | Leitura e manutenção administrativa | Gestão administrativa | — | Gatilho `private.notificar_mudanca_realtime()` dispara broadcast privado |
 
 ### 6.2. Autoria confiável, auditoria e cadastro fechado
 
 - **Autoria confiável (`private.preencher_autoria()`):** em operações autenticadas (`auth.uid() IS NOT NULL`), o banco sempre força `criado_por = auth.uid()`, `atualizado_por = auth.uid()`, `criado_em = now()` e `atualizado_em = now()` no `INSERT`; e preserva `criado_por`/`criado_em` imutáveis no `UPDATE`, atualizando `atualizado_por = auth.uid()` e `atualizado_em = now()`. Em operações administrativas/seed sem usuário autenticado (`postgres`/`service_role`), os valores enviados são respeitados.
-- **Trilha de auditoria (`private.registrar_audit_log()`):** gatilho `AFTER INSERT OR UPDATE OR DELETE` instalado em todas as 16 tabelas do esquema `public` (exceto `audit_log`), gravando `esquema`, `tabela`, `operacao`, `registro_id`, `dados_anteriores`, `dados_novos`, `usuario_id` e `criado_em`. Atualizações (`UPDATE`) que não alteram nenhuma coluna efetiva de negócio são ignoradas para não poluir o histórico.
+- **Trilha de auditoria nas tabelas de `public` (`private.registrar_audit_log()`):** gatilho `AFTER INSERT OR UPDATE OR DELETE` instalado em todas as 16 tabelas do esquema `public` (exceto `audit_log`), gravando `esquema = 'public'`, `tabela`, `operacao`, `registro_id`, `dados_anteriores`, `dados_novos`, `usuario_id` e `criado_em`. Atualizações (`UPDATE`) que não alteram nenhuma coluna efetiva de negócio são ignoradas para não poluir o histórico.
+- **Auditoria da remoção de arquivos no Storage (`private.registrar_exclusao_storage_avaliacoes()` + `private.usuario_id_remocao_storage()`, tarefa B6):**
+  - Gatilho `AFTER DELETE ... FOR EACH ROW` em `storage.objects`, restrito a `OLD.bucket_id = 'avaliacoes-adaptadas'` (remoções em outros buckets não geram registro, e o gatilho nativo `storage.protect_delete()` permanece intacto bloqueando `DELETE` direto por SQL).
+  - Grava uma linha em `public.audit_log` com `esquema = 'storage'`, `tabela = 'objects'`, `operacao = 'DELETE'`, `registro_id = OLD.id`, `dados_novos = null` e `dados_anteriores` contendo **exclusivamente** os 5 campos `{ bucket_id, name, created_at, tamanho_bytes, tipo_mime }`.
+  - **Resolução de `usuario_id`:** (1) `auth.uid()`, quando presente; (2) quando `auth.uid()` chega nulo na segunda transação administrativa da Storage API (tanto na rota de um arquivo quanto na rota em lote `remove()`), o gatilho extrai apenas o claim `sub` (decodificado de base64url em UTF-8) do JWT `Bearer` presente em `request.headers.authorization`, aceitando-o somente se for um UUID válido que exista em `auth.users`. **Importante:** o banco não verifica a assinatura criptográfica do JWT — quem valida a assinatura e a permissão é a própria Storage API antes de abrir a transação de exclusão. O token e os cabeçalhos nunca são gravados nem exibidos em logs ou mensagens de erro, e qualquer falha de leitura resulta em `usuario_id = null` sem jamais impedir a remoção.
+  - **Quando `usuario_id` fica `null`:** remoções executadas diretamente pelo painel do Supabase, por rotinas administrativas sem token de usuário, ou caso uma versão futura da Storage API deixe de repassar o cabeçalho `authorization` em `request.headers`.
 - **Autenticação sem cadastro público e link mágico:** cadastro público desativado (`enable_signup = false` em `[auth]`); login por e-mail/senha e link mágico (`signInWithOtp` com `shouldCreateUser: false`) permanecem ativos apenas para contas pré-criadas pela TI; senha mínima de 10 caracteres com letras maiúsculas, minúsculas e números (`lower_upper_letters_digits`). O e-mail de link mágico em português (`supabase/templates/magic_link.html`) direciona para `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email` (em desenvolvimento local, `site_url = "http://localhost:3000"`).
 
 ### 6.3. Storage privado (`avaliacoes-adaptadas`)
@@ -632,6 +641,27 @@ A autorização é avaliada pela função `private.usuario_autorizado()` (`SECUR
 - **Tipos permitidos:** `application/pdf`, `image/jpeg`, `image/png`, `image/webp`
 - **Padrão de caminho:** `<aluno_id>/<ano_letivo>/t<trimestre>/<uuid_arquivo>.<ext>`
 - **Acesso na interface:** gerar URL assinada curta (ex.: `60` segundos) com `createSignedUrl`; nunca salvar ou expor URLs públicas.
+
+#### 6.3.1. Descoberta e limpeza de arquivos sem registro (contrato para a tarefa O9)
+
+Se o navegador enviar um arquivo ao Storage (passo 2 do upload), mas a gravação em `public.avaliacoes` (passo 3) não ocorrer por queda de conexão ou fechamento de aba, o objeto fica sem registro relacional. Como o banco bloqueia `DELETE` em `storage.objects` por SQL (`storage.protect_delete()`), a limpeza segue estritamente a separação **banco lista → site remove pela Storage API**:
+
+- **Assinatura da função RPC:** `public.arquivos_sem_registro(p_limite integer default 200)`
+- **Natureza:** `STABLE`, `SECURITY INVOKER`, `SET search_path = ''` (somente leitura; não altera nem remove nada).
+- **Quem pode chamar:** apenas o papel `authenticated` (`anon` e `public` não possuem `EXECUTE`). Devido ao `SECURITY INVOKER` sobre as policies de `storage.objects` e `public.avaliacoes`, **somente usuários autorizados ativos** recebem linhas; autenticados não autorizados e autorizados inativos recebem `0` linhas (`[]`).
+- **O que devolve:** tabela com duas colunas:
+  - `caminho text` — caminho relativo (`name`) do objeto no bucket `avaliacoes-adaptadas`;
+  - `criado_em timestamptz` — data e hora de criação do objeto no Storage (`created_at`).
+- **Critérios de inclusão (fixos na função):**
+  1. `bucket_id = 'avaliacoes-adaptadas'`;
+  2. criado **há mais de 24 horas** (`created_at < now() - interval '24 hours'` — margem de segurança para nunca atingir uploads em andamento);
+  3. não existe linha em `public.avaliacoes` com `caminho_arquivo = name`;
+  4. apenas objetos reais ativos (ignora marcadores de exclusão `is_delete_marker`, versões arquivadas `archived_at` e placeholders de pasta `.emptyFolderPlaceholder`).
+- **Ordenação e limite:** ordenado do mais antigo para o mais novo (`created_at ASC, name ASC`); retorna no máximo `p_limite` linhas (`NULL` ou `< 1` vira `200`; `> 1000` vira `1000`).
+- **Protocolo obrigatório no site (tarefa O9):**
+  1. Com a sessão autenticada da usuária autorizada, chamar `const { data } = await supabase.rpc('arquivos_sem_registro', { p_limite: 200 })`.
+  2. Se `data` trouxer caminhos, removê-los exclusivamente pela **Storage API** usando a sessão da própria pessoa: `await supabase.storage.from('avaliacoes-adaptadas').remove(data.map((item) => item.caminho))`. **Nunca** tentar remover objetos por SQL.
+  3. Cada arquivo removido pela Storage API será registrado automaticamente em `public.audit_log` pelo gatilho de auditoria da seção 6.2, com o `usuario_id` de quem executou a limpeza.
 
 ### 6.4. Tempo real seguro via Broadcast privado (contrato para a tarefa O6)
 
@@ -711,7 +741,7 @@ const canal = supabase
 
 ## 7. Tipos TypeScript
 
-- **Arquivo gerado:** `src/types/database.ts` (codificação **UTF-8 sem BOM**, quebras de linha **LF**, contendo exclusivamente as 17 tabelas do esquema `public`; o esquema `private` não é exposto e não entra).
+- **Arquivo gerado:** `src/types/database.ts` (codificação **UTF-8 sem BOM**, quebras de linha **LF**, gerado exclusivamente a partir do esquema `public` — com as 17 tabelas em `Tables` e a função `arquivos_sem_registro` em `Functions`; o esquema `private` não é exposto e não entra).
 - **Propriedade:** mantido apenas pelo back-end; o front-end apenas importa os tipos.
 - **Como regerar (após qualquer migration futura):** com o Supabase local rodando, execute:
   ```bash
@@ -739,6 +769,9 @@ const canal = supabase
   // Ao criar o cliente Supabase (navegador ou servidor), passe <Database>:
   // createBrowserClient<Database>(url, anonKey)
   // createServerClient<Database>(url, anonKey, { cookies })
+
+  // Chamada tipada da função RPC (retorno inferido automaticamente de Functions):
+  // const { data } = await supabase.rpc('arquivos_sem_registro', { p_limite: 200 })
   ```
 
 ---
