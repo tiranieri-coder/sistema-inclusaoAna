@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Cartao } from "@/components/ui/Cartao";
 import { Marca } from "@/components/Marca";
+import { DescartarAreaLogada } from "@/components/SaidaDaAreaLogada";
 import { FormularioEntrada } from "./FormularioEntrada";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -15,6 +16,8 @@ const AVISOS: Record<string, { tipo: "atencao" | "erro"; texto: string }> = {
 export default function PaginaEntrar({ searchParams }: PageProps<"/entrar">) {
   return (
     <div className="flex flex-1 flex-col">
+      {/* Chegou aqui sem recarregar, vindo da área logada: troca o documento inteiro. */}
+      <DescartarAreaLogada />
       <header className="sobre-azul bg-azul text-branco">
         <div className="mx-auto w-full max-w-5xl px-4 py-4 sm:px-6">
           <Marca />
@@ -55,7 +58,8 @@ async function AvisoDaUrl({
 }) {
   const { aviso } = await searchParams;
   const chave = typeof aviso === "string" ? aviso : undefined;
-  const conteudo = chave ? AVISOS[chave] : undefined;
+  // Só chaves próprias do objeto (nada herdado, como "constructor").
+  const conteudo = chave && Object.hasOwn(AVISOS, chave) ? AVISOS[chave] : undefined;
   if (!conteudo) return null;
   return (
     <Aviso tipo={conteudo.tipo} anunciar>

@@ -56,6 +56,13 @@ export function JanelaConfirmacao({
     } else if (!aberta && el.open) {
       el.close();
     }
+    // Quando o Next esconde a página (a anterior fica guardada no documento) ou a janela
+    // sai da tela, os efeitos são desfeitos: a janela modal fecha junto. Um <dialog> modal
+    // aberto deixa o RESTO do documento inerte mesmo escondido, e a página visível pararia
+    // de responder. Fechar dispara o "close" (aoFecharJanela), que avisa quem abriu.
+    return () => {
+      if (el.open) el.close();
+    };
   }, [aberta]);
 
   // Ao fechar (por qualquer motivo), devolve o foco a quem abriu, se ele ainda existir.

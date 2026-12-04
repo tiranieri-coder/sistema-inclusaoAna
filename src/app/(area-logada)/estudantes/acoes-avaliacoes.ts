@@ -19,6 +19,7 @@ import { diaParaGravar, hojeEmBrasilia } from "@/lib/datas";
 import {
   BUCKET_AVALIACOES,
   BYTES_DA_ASSINATURA,
+  caminhoDoEstudante,
   conferirCaminho,
   LIMITE_BYTES,
   lerCamposAvaliacao,
@@ -38,6 +39,7 @@ import {
   MSG,
   prepararGravacao,
   removerArquivos,
+  soDaPastaDoEstudante,
   texto,
   type Cliente,
   type Recusa,
@@ -185,8 +187,22 @@ export async function confirmarEnvio(form: FormData): Promise<RespostaAvaliacao>
   if (repetido.error) return falhou("conferir caminho repetido", repetido.error, repetido.status, MSG_ENVIO);
   if (repetido.data) return { ok: false, mensagem: MSG.enviarAgora };
 
-  // A partir daqui, o caminho é deste envio: em qualquer recusa, o arquivo sai.
+  // A partir daqui, o caminho é deste envio: em qualquer recusa, o arquivo sai, MAS só
+  // se não houver linha com ele. Outro pedido de confirmação do mesmo envio (repetido ou
+  // ao mesmo tempo) pode ter gravado a linha enquanto este conferia: arquivo que tem
+  // linha nunca é removido aqui. Se não der para conferir, também não remove (o arquivo
+  // sem linha sai depois, pela limpeza da O9).
   const descartar = async <T extends RespostaAvaliacao>(resposta: T): Promise<T> => {
+    const linha = await supabase
+      .from("avaliacoes")
+      .select("id")
+      .eq("caminho_arquivo", caminho)
+      .limit(1);
+    if (linha.error) {
+      registrarFalha("conferir a linha antes de descartar o arquivo", linha.error, linha.status);
+      return resposta;
+    }
+    if ((linha.data ?? []).length > 0) return resposta;
     await removerArquivos(supabase, [caminho], "remover arquivo de envio não confirmado");
     return resposta;
   };
@@ -242,6 +258,8 @@ export async function confirmarEnvio(form: FormData): Promise<RespostaAvaliacao>
   });
   if (gravado.error) {
     const resposta = falhou("gravar a avaliação", gravado.error, gravado.status, MSG_ENVIO);
+    // 23505 (caminho repetido): outro pedido já gravou a linha deste arquivo. Não remove.
+    if (gravado.error.code === "23505") return resposta;
     return descartar(resposta);
   }
 
@@ -284,13 +302,21 @@ export async function abrirAvaliacao(form: FormData): Promise<RespostaAbrir> {
   const { supabase } = preparo;
   const abrir = { conexao: MSG.abrirAgora, geral: MSG.abrirAgora };
 
+  const alunoIdAbrir = texto(form.get("alunoId")).toLowerCase();
   const achada = await caminhoDaAvaliacao(
     supabase,
-    texto(form.get("alunoId")).toLowerCase(),
+    alunoIdAbrir,
     texto(form.get("id")).toLowerCase(),
     abrir,
   );
   if ("ok" in achada) return achada;
+
+  // Só assina arquivo da pasta deste estudante (linha gravada fora do site não abre
+  // arquivo de outro estudante).
+  if (!caminhoDoEstudante(achada.caminho, alunoIdAbrir)) {
+    registrarFalha("abrir a avaliação", new Error("caminho fora da pasta do estudante"));
+    return { ok: false, mensagem: MSG.abrirAgora };
+  }
 
   const { data, error } = await supabase.storage
     .from(BUCKET_AVALIACOES)
@@ -357,7 +383,10 @@ export async function excluirAvaliacao(form: FormData): Promise<RespostaSimples>
   const achada = await caminhoDaAvaliacao(supabase, alunoId, id, excluir);
   if ("ok" in achada) return achada;
 
-  const removido = await removerArquivos(supabase, [achada.caminho], "remover o arquivo da avaliação");
+  // Só remove arquivo da pasta deste estudante. Caminho de outra pasta (linha gravada fora
+  // do site): o arquivo fica, a falha vai para o log e a linha desta avaliação sai.
+  const caminhos = soDaPastaDoEstudante(alunoId, [achada.caminho], "remover o arquivo da avaliação");
+  const removido = await removerArquivos(supabase, caminhos, "remover o arquivo da avaliação");
   if (!removido) return { ok: false, mensagem: MSG.excluirAgora };
 
   const r = await supabase.from("avaliacoes").delete().eq("id", id).eq("aluno_id", alunoId).select("id");

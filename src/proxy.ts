@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  OPCOES_COOKIE_SESSAO,
   PAGINA_ENTRAR,
   PAGINA_INICIAL,
   ROTA_RETORNO,
+  ROTA_SAIR,
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL,
 } from "@/lib/supabase/config";
@@ -19,9 +21,14 @@ import type { Database } from "@/types/database";
  * A autorização (usuarios_autorizados) é conferida de novo no layout da área logada.
  */
 export async function proxy(request: NextRequest) {
+  // "Sair" (src/app/entrar/sair/route.ts) cuida da sessão sozinho: aqui ela não é
+  // renovada (cookie novo gravado aqui poderia chegar depois dos que a saída apaga).
+  if (request.nextUrl.pathname === ROTA_SAIR) return NextResponse.next({ request });
+
   let resposta = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: OPCOES_COOKIE_SESSAO,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -59,6 +66,9 @@ export async function proxy(request: NextRequest) {
     pathname === PAGINA_ENTRAR || pathname.startsWith(ROTA_RETORNO);
 
   if (!user && !rotaDeEntrada) {
+    // Numa navegação dentro do site, o Next segue este redirecionamento e mostra /entrar
+    // no mesmo documento; quem troca o documento inteiro (sem as páginas guardadas) é o
+    // <DescartarAreaLogada /> de /entrar (src/components/SaidaDaAreaLogada.tsx).
     const destino = request.nextUrl.clone();
     destino.pathname = PAGINA_ENTRAR;
     destino.search = "";

@@ -76,7 +76,8 @@ function subirArquivo(
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.setRequestHeader("content-type", tipo);
-    xhr.setRequestHeader("cache-control", "max-age=3600");
+    // Arquivo de estudante: nenhum cache (navegador, CDN) guarda cópia.
+    xhr.setRequestHeader("cache-control", "no-store");
     xhr.setRequestHeader("x-upsert", "false");
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     xhr.upload.onprogress = (e) => {

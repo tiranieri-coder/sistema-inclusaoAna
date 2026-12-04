@@ -33,6 +33,7 @@ import {
   MSG,
   prepararGravacao,
   removerArquivos,
+  soDaPastaDoEstudante,
   texto,
   type Cliente,
 } from "@/lib/estudantes/gravacao";
@@ -283,9 +284,13 @@ export async function excluirEstudante(form: FormData): Promise<Resposta> {
   }
   const daPasta = await listarPasta(supabase, id);
   if (daPasta === null) return { ok: false, mensagem: MSG.excluirAgora };
-  const caminhos = [
-    ...new Set([...daPasta, ...(avaliacoes.data ?? []).map((a) => a.caminho_arquivo)]),
-  ];
+  // Só arquivos da pasta deste estudante: um caminho de outra pasta numa linha (gravada
+  // fora do site) não é removido; os demais saem normalmente.
+  const caminhos = soDaPastaDoEstudante(
+    id,
+    [...new Set([...daPasta, ...(avaliacoes.data ?? []).map((a) => a.caminho_arquivo)])],
+    "remover arquivos do estudante",
+  );
 
   const removidos = await removerArquivos(supabase, caminhos, "remover arquivos do estudante");
   if (!removidos) return { ok: false, mensagem: MSG.excluirAgora };

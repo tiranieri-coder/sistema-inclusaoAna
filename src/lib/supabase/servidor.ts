@@ -2,7 +2,30 @@ import { createServerClient } from "@supabase/ssr";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import {
+  NOME_COOKIE_SESSAO,
+  OPCOES_COOKIE_SESSAO,
+  SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL,
+} from "./config";
+
+/**
+ * Apaga deste navegador os cookies de sessão do projeto (`sb-…-auth-token`, os pedaços
+ * `.0`, `.1`… e o `-code-verifier`), com as mesmas opções com que foram gravados.
+ * Só funciona onde se grava cookie (Server Action ou Route Handler).
+ */
+export async function apagarCookiesDeSessao() {
+  const loja = await cookies();
+  for (const { name } of loja.getAll()) {
+    if (
+      name === NOME_COOKIE_SESSAO ||
+      name.startsWith(`${NOME_COOKIE_SESSAO}.`) ||
+      name.startsWith(`${NOME_COOKIE_SESSAO}-`)
+    ) {
+      loja.set(name, "", { path: "/", sameSite: "lax", ...OPCOES_COOKIE_SESSAO, maxAge: 0 });
+    }
+  }
+}
 
 /**
  * Cliente do Supabase para Server Components, Server Actions e Route Handlers.
@@ -15,6 +38,7 @@ export async function criarClienteServidor() {
   await io();
 
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: OPCOES_COOKIE_SESSAO,
     cookies: {
       getAll() {
         return cookieStore.getAll();

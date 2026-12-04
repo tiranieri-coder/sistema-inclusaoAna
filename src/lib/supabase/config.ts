@@ -11,6 +11,21 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
 }
 
 /**
+ * Nome do cookie de sessão DESTE projeto: o mesmo que o @supabase/ssr usa por padrão
+ * (`sb-<primeira parte do host da URL>-auth-token`), às vezes em pedaços (`.0`, `.1`…).
+ */
+export const NOME_COOKIE_SESSAO = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+
+/**
+ * Opções dos cookies de sessão gravados pelo servidor (proxy.ts e servidor.ts usam esta
+ * mesma constante). Em produção, `Secure`: o cookie só viaja em HTTPS (e em
+ * http://localhost, que o navegador trata como seguro). Em `next dev`, sem `Secure`.
+ * O resto (path "/", SameSite=Lax, validade) fica no padrão do @supabase/ssr.
+ * Não é HttpOnly de propósito: o cliente de tempo real lê o token no navegador.
+ */
+export const OPCOES_COOKIE_SESSAO = { secure: process.env.NODE_ENV === "production" };
+
+/**
  * Endereço público do site (ex.: https://plataforma.exemplo.com.br), usado no link
  * mágico. Vem de NEXT_PUBLIC_SITE_URL, nunca do cabeçalho Host da requisição.
  * Se faltar ou for inválido, devolve null: quem chama deixa o Supabase usar o
@@ -32,6 +47,8 @@ export function enderecoDoSite(): string | null {
 export const PAGINA_INICIAL = "/estudantes";
 /** Tela de entrada. */
 export const PAGINA_ENTRAR = "/entrar";
+/** Saída da conta (POST de formulário comum, que troca o documento inteiro). */
+export const ROTA_SAIR = "/entrar/sair";
 /** Rota de retorno do link mágico (aberta a quem ainda não entrou). */
 export const ROTA_RETORNO = "/auth/confirmar";
 

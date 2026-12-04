@@ -1,6 +1,6 @@
 # Opus – Front-end
 
-**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. O9 aceita em 04/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
+**Situação:** O1, O2, O3, O5 e O6 aceitas em 03/12/2026. O9 aceita em 04/12/2026. O10 aceita em 04/12/2026. A O4 espera os modelos de PAEE e PEI da professora.
 
 ## Telas e componentes
 - ✅ O1 — Layout base com a identidade visual + login
@@ -10,6 +10,7 @@
 - ✅ O5 — Aba Avaliações (upload de PDF/imagem) (aceita em 03/12/2026, depois de uma devolução)
 - ✅ O6 — Tempo real na lista e nas abas Dados, Adaptações e Avaliações (aceita em 03/12/2026, depois de uma devolução)
 - ✅ O9 — Limpeza dos arquivos sem registro depois de um envio (aceita em 04/12/2026)
+- ✅ O10 — Correções de segurança do site (aceita em 04/12/2026, depois de uma devolução; relatório em `docs/tarefas/O10-relatorio.md`)
 - ⏳ O7 — Aba Competências (Fase 3)
 - ⏳ O8 — Aba Relatórios com PDF (Fase 3)
 
@@ -35,6 +36,11 @@ Toda lista e toda aba escuta o Supabase Realtime: um registro inserido por outro
 - Numa Server Action, não ler só parte do corpo de um `fetch` e cancelar: a ação travou. Pedir com `Range` e ler com `arrayBuffer()`.
 - Tempo real (O6): `<TempoReal tabelas=[…] alunoId? assinatura mensagem />` em cada tela; nova aba = trocar a lista de tabelas. Toda gravação da tela vai dentro de `comGravacao(…)` (de `src/hooks/useTempoReal.ts`), para a atualização esperar a gravação terminar. O cliente do navegador só lê o token do cookie; quem renova é o `proxy.ts`.
 - Trabalho depois da resposta (O9): `after()` de `next/server`. Dentro dele, nunca usar o cliente da ação (ele pode renovar a sessão e gravar cookie que não chega mais ao navegador): usar `clienteParaDepois(supabase)` de `src/lib/estudantes/limpeza.ts`, que usa o token já conferido e não renova nada.
+- Sair (O10): formulário comum (POST) para `/entrar/sair` (`src/app/entrar/sair/route.ts`), nunca Server Action nem `router.push`: o documento inteiro é trocado. `/entrar` e a tela de acesso não liberado têm `<DescartarAreaLogada />`; o layout da área logada tem `<MarcaAreaLogada />` (`src/components/SaidaDaAreaLogada.tsx`). Entrada vencida numa navegação: o proxy redireciona (307), o Next mostra /entrar no mesmo documento e o `<DescartarAreaLogada />` troca o documento. O Next tira o cabeçalho `rsc` antes do proxy: não dá para tratar pedido RSC lá.
+- Cookie de sessão (O10): `OPCOES_COOKIE_SESSAO` e `NOME_COOKIE_SESSAO` em `src/lib/supabase/config.ts` (Secure em produção). Todo `createServerClient` passa `cookieOptions: OPCOES_COOKIE_SESSAO`.
+- Caminho de arquivo lido do banco (O10): antes de remover ou assinar, `caminhoDoEstudante` / `soDaPastaDoEstudante`. Em `confirmarEnvio`, `descartar` nunca remove arquivo que já tem linha.
+- `<dialog>` modal: todo efeito que chama `showModal()` precisa de limpeza que feche a janela (a página escondida pelo Next com janela aberta deixa o documento inteiro inerte).
+- Busca em objeto por chave vinda de fora: `Object.hasOwn(...)`.
 - O Next 16 guarda a página anterior escondida no documento: testes automáticos precisam filtrar elementos visíveis.
 - Com pouca memória, o `next dev` dá 500 em rotas dinâmicas (erro 0xC0000142 do "static paths worker"): testar a ficha no build de produção.
 

@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { BotaoSair } from "@/components/BotaoSair";
 import { CascaAreaLogada } from "@/components/CascaAreaLogada";
 import { Marca } from "@/components/Marca";
+import { DescartarAreaLogada, MarcaAreaLogada } from "@/components/SaidaDaAreaLogada";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
 import { Cartao } from "@/components/ui/Cartao";
 import { Carregando } from "@/components/ui/Carregando";
@@ -38,7 +39,13 @@ async function AreaLogada({ children }: { children: ReactNode }) {
     return acesso.motivo === "sem-conexao" ? <SemConexao /> : <AcessoNaoLiberado />;
   }
 
-  return <CascaAreaLogada nome={acesso.nome}>{children}</CascaAreaLogada>;
+  return (
+    <>
+      {/* Anota que este documento mostrou a área logada (ver SaidaDaAreaLogada.tsx). */}
+      <MarcaAreaLogada />
+      <CascaAreaLogada nome={acesso.nome}>{children}</CascaAreaLogada>
+    </>
+  );
 }
 
 /** Cabeçalho só com a marca: para as telas em que nada da área logada aparece. */
@@ -68,6 +75,8 @@ function TelaCarregando() {
 function AcessoNaoLiberado() {
   return (
     <TelaSimples>
+      {/* Acesso retirado no meio do uso: troca o documento, sem as páginas guardadas. */}
+      <DescartarAreaLogada />
       <main
         id="conteudo"
         className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8"

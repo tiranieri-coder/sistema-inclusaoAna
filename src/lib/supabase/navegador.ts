@@ -18,7 +18,7 @@
  */
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "@/types/database";
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import { NOME_COOKIE_SESSAO, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 
 type ClienteNavegador = ReturnType<typeof createBrowserClient<Database>>;
 
@@ -34,11 +34,11 @@ function deBase64Url(valor: string): string {
 }
 
 /**
- * Nome do cookie de sessão DESTE projeto: o mesmo que o @supabase/ssr usa por padrão
- * (`sb-<primeira parte do host da URL>-auth-token`, como no supabase-js). Cookie de outro
- * projeto Supabase no mesmo endereço é ignorado.
+ * Cookie de sessão DESTE projeto (ver config.ts). Cookie de outro projeto Supabase no
+ * mesmo endereço é ignorado. Em produção ele tem `Secure`: o navegador continua
+ * entregando-o a `document.cookie`, porque a página é HTTPS (ou localhost).
  */
-const NOME_COOKIE = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+const NOME_COOKIE = NOME_COOKIE_SESSAO;
 
 /** Sessão gravada pelo servidor no cookie deste projeto (pode vir em pedaços .0, .1…). */
 function sessaoDoCookie(): { access_token?: string } | null {

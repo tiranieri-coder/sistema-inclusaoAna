@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import {
-  PAGINA_ENTRAR,
   PAGINA_INICIAL,
   ROTA_RETORNO,
   enderecoDoSite,
@@ -33,6 +32,12 @@ function validarEmail(email: string): string | undefined {
 
 function muitasTentativas(status?: number, codigo?: string) {
   return status === 429 || codigo === "over_request_rate_limit" || codigo === "over_email_send_rate_limit";
+}
+
+/** Limite que não depende do e-mail (vale para o pedido de link de entrada). */
+function limiteDePedidos(status?: number, codigo?: string) {
+  if (codigo === "over_email_send_rate_limit") return false;
+  return status === 429 || codigo === "over_request_rate_limit";
 }
 
 export async function entrarComSenha(
@@ -110,8 +115,12 @@ export async function pedirLinkDeEntrada(
     },
   });
 
-  // Limite de envio é o único erro que mostramos: ele não revela se o e-mail existe.
-  if (error && muitasTentativas(error.status, error.code)) {
+  // O único erro mostrado é o limite de pedidos que NÃO depende do e-mail
+  // (over_request_rate_limit, ou 429 com outro código). O limite de envio de e-mail
+  // (over_email_send_rate_limit) só acontece para quem tem conta, porque só para essa
+  // conta um e-mail foi enviado; mostrar a diferença revelaria quem tem acesso. Por
+  // isso ele recebe a mesma resposta genérica de sucesso, logo abaixo.
+  if (error && limiteDePedidos(error.status, error.code)) {
     return {
       tipo: "erro",
       mensagem: "Foram muitos pedidos seguidos. Espere alguns minutos e peça de novo.",
@@ -128,8 +137,4 @@ export async function pedirLinkDeEntrada(
   };
 }
 
-export async function sair() {
-  const supabase = await criarClienteServidor();
-  await supabase.auth.signOut();
-  redirect(PAGINA_ENTRAR);
-}
+// "Sair" fica em ./sair/route.ts (POST de formulário comum, que troca o documento inteiro).

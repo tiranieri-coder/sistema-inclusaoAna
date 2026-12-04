@@ -110,7 +110,8 @@ export function validarArquivo(arquivo: DadosDoArquivo | null): string | null {
   if (!arquivo) return MSG_ARQUIVO.falta;
   const nome = arquivo.nome.toLowerCase();
   if (/\.(heic|heif)$/.test(nome) || /heic|heif/.test(arquivo.tipo)) return MSG_ARQUIVO.heic;
-  if (!TIPOS_ACEITOS[arquivo.tipo]) return MSG_ARQUIVO.tipo;
+  // Só chaves próprias do objeto: "constructor", "toString"… não são tipos aceitos.
+  if (!Object.hasOwn(TIPOS_ACEITOS, arquivo.tipo)) return MSG_ARQUIVO.tipo;
   if (arquivo.tamanho <= 0) return MSG_ARQUIVO.vazio;
   if (arquivo.tamanho > LIMITE_BYTES) return MSG_ARQUIVO.grande(arquivo.tamanho);
   return null;
@@ -143,7 +144,24 @@ export function montarCaminho(
   uuid: string,
   mime: string,
 ): string {
+  // Quem chama já validou o tipo; isto só impede caminho com chave herdada (".undefined").
+  if (!Object.hasOwn(TIPOS_ACEITOS, mime)) throw new Error("tipo de arquivo não aceito");
   return `${alunoId}/${anoLetivo}/t${trimestre}/${uuid}.${TIPOS_ACEITOS[mime].extensao}`;
+}
+
+/**
+ * O caminho lido do banco está dentro da pasta deste estudante (`<aluno_id>/…`)?
+ * Conferido antes de remover ou assinar: uma linha gravada fora do site, apontando para
+ * a pasta de outro estudante, não pode fazer a ação de um estudante mexer no arquivo de
+ * outro. Sem trechos vazios, "." ou "..".
+ */
+export function caminhoDoEstudante(caminho: string, alunoId: string): boolean {
+  const prefixo = `${alunoId.toLowerCase()}/`;
+  if (!ehUuid(alunoId) || !caminho.startsWith(prefixo) || caminho.includes("\\")) return false;
+  return caminho
+    .slice(prefixo.length)
+    .split("/")
+    .every((trecho) => trecho !== "" && trecho !== "." && trecho !== "..");
 }
 
 /** O caminho segue o padrão e é daquele estudante, ano e trimestre? Devolve o tipo pela extensão. */

@@ -4,7 +4,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { obterAcesso } from "@/lib/acesso";
-import { BUCKET_AVALIACOES } from "@/lib/estudantes/avaliacoes";
+import { BUCKET_AVALIACOES, caminhoDoEstudante } from "@/lib/estudantes/avaliacoes";
 import { falhaDeConexao, registrarFalha } from "@/lib/supabase/erros";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -61,6 +61,19 @@ export const texto = (valor: FormDataEntryValue | null) =>
 /** Lista e fichas mostram o dado novo sem recarregar à mão. */
 export function atualizarTelas() {
   revalidatePath("/estudantes", "layout");
+}
+
+/**
+ * Só os caminhos que estão na pasta do estudante (`<aluno_id>/…`). Os de fora ficam de
+ * fora (nem removidos nem assinados) e a falha vai para o log, só com a quantidade.
+ */
+export function soDaPastaDoEstudante(alunoId: string, caminhos: string[], etapa: string): string[] {
+  const dentro = caminhos.filter((c) => caminhoDoEstudante(c, alunoId));
+  const fora = caminhos.length - dentro.length;
+  if (fora > 0) {
+    registrarFalha(etapa, new Error(`${fora} caminho(s) fora da pasta do estudante ignorado(s)`));
+  }
+  return dentro;
 }
 
 /**
