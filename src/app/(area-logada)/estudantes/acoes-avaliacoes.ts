@@ -14,6 +14,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { diaParaGravar, hojeEmBrasilia } from "@/lib/datas";
 import {
   BUCKET_AVALIACOES,
@@ -41,6 +42,7 @@ import {
   type Cliente,
   type Recusa,
 } from "@/lib/estudantes/gravacao";
+import { clienteParaDepois, limparArquivosSemRegistro } from "@/lib/estudantes/limpeza";
 import { registrarFalha } from "@/lib/supabase/erros";
 
 export type RespostaPreparo =
@@ -244,6 +246,11 @@ export async function confirmarEnvio(form: FormData): Promise<RespostaAvaliacao>
   }
 
   atualizarTelas();
+  // Depois de a resposta sair (ela não espera): remove arquivos antigos sem linha (O9).
+  // Cliente com o token fixo desta sessão: não renova a sessão nem grava cookie depois
+  // da resposta (ver clienteParaDepois).
+  const depois = await clienteParaDepois(supabase);
+  if (depois) after(() => limparArquivosSemRegistro(depois));
   return { ok: true, mensagem: "Avaliação enviada.", anoLetivo: valores.anoLetivo };
 }
 
