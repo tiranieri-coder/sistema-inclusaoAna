@@ -1,13 +1,13 @@
 # Antigravity – Back-end (Supabase)
 
-**Situação:** B1, B2 e B3 aceitas em 03/12/2026. B6 aceita em 04/12/2026 (ainda não aplicada no projeto real). Em andamento: B5 (revisão de segurança, despachada em 04/12/2026; `docs/tarefas/B5.md`). Depois: B4 (Fase 3).
+**Situação:** B1, B2 e B3 aceitas em 03/12/2026. B6 aceita em 04/12/2026 (aplicada no projeto real em 07/12/2026). B5 reentregue em 07/12/2026 após ajustes da devolução (`docs/tarefas/B5-relatorio.md`, `07_inventario_de_seguranca.test.sql` com 15 asserções e `testes/seguranca/seguranca-api.mjs`). Depois: B7 e B4.
 
 ## Tarefas
 - ✅ B1 — Modelagem e migrations
 - ✅ B2 — RLS, auditoria, Storage privado e tempo real por canal privado
 - ✅ B3 — Tipos TypeScript e contrato de dados
 - ⏳ B4 — Funções dos relatórios trimestral e anual (Fase 3)
-- ⏳ B5 — Revisão de segurança (Fase 4)
+- 🔨 B5 — Revisão de segurança (Fase 4 — reentregue em 07/12/2026, aguardando revisão)
 - ✅ B6 — Função que lista arquivos sem registro no bucket e auditoria da remoção de arquivos (aceita em 04/12/2026; contrato 1.3)
 
 ## Tabelas
