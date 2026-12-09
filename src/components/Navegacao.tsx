@@ -21,10 +21,10 @@ export function Navegacao() {
                 // "page" só na própria página; dentro dela (ex.: ficha), "true".
                 aria-current={caminho === item.href ? "page" : ativo ? "true" : undefined}
                 className={[
-                  "inline-flex min-h-11 items-center border-b-4 px-3 font-semibold text-branco",
+                  "inline-flex min-h-11 items-center border-b-4 px-3 font-semibold text-azul transition-colors",
                   ativo
-                    ? "border-amarelo"
-                    : "border-transparente hover:border-branco",
+                    ? "border-azul"
+                    : "border-transparente hover:border-linha",
                 ].join(" ")}
               >
                 {item.rotulo}

@@ -12,7 +12,8 @@ import { Botao } from "./ui/Botao";
  * formulário comum, o navegador troca o documento inteiro: nada da área logada fica
  * na página nova (ver SaidaDaAreaLogada.tsx).
  */
-export function BotaoSair({ sobreAzul = false }: { sobreAzul?: boolean }) {
+/** `compacto`: no cabeçalho, ao lado do nome. Sem ele, ocupa a largura toda. */
+export function BotaoSair({ compacto = false }: { compacto?: boolean }) {
   const [saindo, setSaindo] = useState(false);
   return (
     <form
@@ -33,7 +34,7 @@ export function BotaoSair({ sobreAzul = false }: { sobreAzul?: boolean }) {
         variante="secundario"
         ocupado={saindo}
         textoOcupado="Saindo…"
-        className={sobreAzul ? "border-branco px-4 whitespace-nowrap" : "w-full"}
+        className={compacto ? "px-4 whitespace-nowrap" : "w-full"}
       >
         Sair
       </Botao>

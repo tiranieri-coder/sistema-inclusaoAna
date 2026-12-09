@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { BotaoSair } from "./BotaoSair";
-import { Marca } from "./Marca";
+import { Cabecalho } from "./Cabecalho";
 import { Navegacao } from "./Navegacao";
 
-/** Cabeçalho azul + navegação + conteúdo da área logada. */
+/** Cabeçalho (marca, menu, quem entrou, "Sair") + conteúdo da área logada. */
 export function CascaAreaLogada({
   nome,
   children,
@@ -19,23 +19,19 @@ export function CascaAreaLogada({
       >
         Ir para o conteúdo
       </a>
-      <header className="sobre-azul bg-azul text-branco">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <Marca />
+      <Cabecalho>
+        {/* Em tela estreita ocupa a linha de baixo inteira; a partir de 640 px, fica ao lado da marca. */}
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto sm:flex-1 sm:justify-end">
+          <Navegacao />
           <div className="flex min-w-0 items-center gap-3">
-            <p className="min-w-0 text-sm break-words">
+            <p className="min-w-0 text-sm break-words text-texto-suave">
               <span className="sr-only">Você entrou como </span>
               <span className="font-semibold">{nome}</span>
             </p>
-            <BotaoSair sobreAzul />
+            <BotaoSair compacto />
           </div>
         </div>
-        <div className="bg-azul-escuro">
-          <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-            <Navegacao />
-          </div>
-        </div>
-      </header>
+      </Cabecalho>
 
       <main
         id="conteudo"

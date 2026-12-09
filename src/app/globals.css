@@ -5,7 +5,8 @@
  * Única fonte da verdade das cores: os componentes usam só estes tokens
  * (bg-azul, text-texto, border-borda...). A paleta padrão do Tailwind é
  * desligada para que nenhuma cor fora da identidade entre por engano.
- * Contrastes conferidos em docs/tarefas/O1-relatorio.md.
+ * Contrastes conferidos em docs/tarefas/O1-relatorio.md e, para o fundo claro,
+ * em docs/tarefas/V1-relatorio.md.
  */
 @theme {
   --color-*: initial;
@@ -32,6 +33,48 @@
   --color-texto-suave: #4a5568;
   --color-borda: #6b7280; /* bordas de campos: 4,83:1 sobre branco */
   --color-linha: #d5dbe3; /* só separadores decorativos */
+  --color-fundo: #f5f8fc; /* fundo da página; cartões continuam brancos */
+
+  /*
+   * Movimento discreto: só opacity e transform, sem preenchimento depois do fim
+   * (nada de "forwards"/"both"), para não deixar transform residual no contêiner.
+   * A entrada vai no contêiner da tela ou da aba, nunca em cada item de lista.
+   */
+  --animate-entrada: entrada 220ms ease-out;
+  --animate-entrada-aba: entrada-aba 180ms ease-out;
+  --animate-aviso: aviso 180ms ease-out;
+  --animate-janela: janela 160ms ease-out;
+  --animate-fundo-janela: fundo-janela 160ms ease-out;
+
+  @keyframes entrada {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes entrada-aba {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes aviso {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes janela {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes fundo-janela {
+    from {
+      opacity: 0;
+    }
+  }
 
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
@@ -39,14 +82,14 @@
 }
 
 html {
-  background: var(--color-branco);
+  background: var(--color-fundo);
   color: var(--color-texto);
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-branco);
+  background: var(--color-fundo);
   color: var(--color-texto);
 }
 
@@ -54,11 +97,6 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-azul);
   outline-offset: 2px;
-}
-
-/* Sobre o cabeçalho azul o contorno de foco passa a ser amarelo (5,54:1) */
-.sobre-azul :focus-visible {
-  outline-color: var(--color-amarelo);
 }
 
 /*
@@ -85,7 +123,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

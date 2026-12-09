@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Cartao } from "@/components/ui/Cartao";
-import { Marca } from "@/components/Marca";
+import { Cabecalho } from "@/components/Cabecalho";
 import { DescartarAreaLogada } from "@/components/SaidaDaAreaLogada";
 import { FormularioEntrada } from "./FormularioEntrada";
 
@@ -18,11 +18,7 @@ export default function PaginaEntrar({ searchParams }: PageProps<"/entrar">) {
     <div className="flex flex-1 flex-col">
       {/* Chegou aqui sem recarregar, vindo da área logada: troca o documento inteiro. */}
       <DescartarAreaLogada />
-      <header className="sobre-azul bg-azul text-branco">
-        <div className="mx-auto w-full max-w-5xl px-4 py-4 sm:px-6">
-          <Marca />
-        </div>
-      </header>
+      <Cabecalho />
 
       <main
         id="conteudo"

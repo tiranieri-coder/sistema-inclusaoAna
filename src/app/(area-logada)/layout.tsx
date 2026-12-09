@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { BotaoSair } from "@/components/BotaoSair";
 import { CascaAreaLogada } from "@/components/CascaAreaLogada";
-import { Marca } from "@/components/Marca";
+import { Cabecalho } from "@/components/Cabecalho";
 import { DescartarAreaLogada, MarcaAreaLogada } from "@/components/SaidaDaAreaLogada";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
 import { Cartao } from "@/components/ui/Cartao";
@@ -52,11 +52,7 @@ async function AreaLogada({ children }: { children: ReactNode }) {
 function TelaSimples({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sobre-azul bg-azul text-branco">
-        <div className="mx-auto w-full max-w-5xl px-4 py-3 sm:px-6">
-          <Marca />
-        </div>
-      </header>
+      <Cabecalho />
       {children}
     </div>
   );
