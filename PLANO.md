@@ -4,9 +4,9 @@
 > Legenda: ⏳ pendente · 🔨 em andamento · ✅ aceita · 🔁 devolvida · ⛔ bloqueada (depende do usuário)
 
 **Fase atual:** 1 — Fundação
-**Tarefas aceitas:** 20 de 29 (69%)
+**Tarefas aceitas:** 20 de 32 (63%)
 **Último deploy:** nenhum ainda (prévia local em http://localhost:3000)
-**Última atualização:** 03/12/2026
+**Última atualização:** 09/12/2026
 
 ---
 
@@ -17,6 +17,7 @@
 - **Commits são feitos só pelo Orquestrador**, depois de aceitar a entrega. Os agentes não fazem `git commit` nem `git push`.
 - Nada de dados reais em seeds, prints, testes ou prévia: **apenas dados fictícios**.
 - Mudança destrutiva no banco (drop de tabela/coluna, reset) só com confirmação do usuário.
+- **Desde 09/12/2026 o Claude escreve o código.** Com o Maestri bloqueado (P16), não há como delegar aos outros agentes. Por decisão do usuário, o Claude passou a escrever o código de produção ele mesmo, seguindo um desenho aprovado e um plano de execução guardados em `docs/superpowers/` (`specs/` e `plans/`), com teste antes do código e uma revisão independente do ramo inteiro no fim. Cada parte nasce num ramo próprio, só local; juntar ao `main` e enviar (o que publica em produção) continua dependendo do "pode" do usuário. A divisão de pastas da tabela abaixo vale para quando os agentes voltarem.
 
 ### Quem edita o quê (para não haver dois agentes no mesmo arquivo)
 
@@ -102,14 +103,24 @@ Validação de toda entrega de front: build sem erros, console limpo, 375 / 768 
 | Q1 | Orquestrador | Teste ponta a ponta | Roteiro completo sem falhas | ⏳ |
 | Q2 | Orquestrador | Deploy de produção na Vercel | Produção no ar, login funcionando, sem segredo exposto | ⏳ |
 
+### Fase 5 — Visual novo e o centro do chamado (Claude)
+
+Nasceu em 09/12/2026, do pedido do usuário com o chamado da Ana Karla: registrar o acompanhamento de cada estudante de forma contínua e gerar o relatório por trimestre, com visual novo, movimento e as páginas legais. Dividido em quatro partes, nesta ordem. A **parte 3 (relatório trimestral)** não ganha tarefa nova: é o que a B4 e a O8, da Fase 3, já descrevem, e depende da parte 2 e do formato do relatório (P7).
+
+| ID | Responsável | Tarefa | Critérios de aceite | Estado |
+|---|---|---|---|---|
+| V1 | Claude | Parte 1 — Visual novo e movimento: fundo claro, cabeçalho branco, cartão do estudante no topo da ficha, abas novas, iniciais na lista e movimento discreto. Desenho em `docs/superpowers/specs/2026-12-09-visual-novo-e-movimento-design.md`; plano em `docs/superpowers/plans/2026-12-09-visual-novo-e-movimento.md` | Nenhum texto existente muda; só cores dos tokens; movimento só com CSS, até 0,22 s, desligado com "reduzir movimento"; sem rolagem horizontal em 375 px; testes passam. Relatório em `docs/tarefas/V1-relatorio.md` | 🔨 feito no ramo `visual-novo`, aguardando o aceite do usuário |
+| V2 | Claude | Parte 2 — Acompanhamento e Objetivos: tabelas novas e duas abas na ficha para registrar intervenções, avanços, dificuldades e objetivos | A definir no desenho da parte. A migration no banco real pede o "pode" do usuário | ⏳ |
+| V4 | Claude | Parte 4 — Páginas legais (Política de Privacidade, Termos de Uso, Política de Cookies) e aviso de cookies | A definir no desenho da parte. Precisa do nome e do contato do encarregado de dados do colégio | ⏳ |
+
 ---
 
 ## 3. Identidade visual
 
 | Cor | Uso |
 |---|---|
-| **Branco** | fundo principal |
-| **Azul** | cor primária: cabeçalho, botões principais, links |
+| **Branco** | cartões e cabeçalho. O fundo da página é um azul quase branco (`#f5f8fc`), desde a V1 |
+| **Azul** | cor primária: marca, botões principais, links, aba aberta, círculo das iniciais |
 | **Amarelo** | destaques e avisos (pendências, "relatório a gerar") |
 | **Vermelho** | alertas e ações destrutivas, com moderação |
 
@@ -217,3 +228,4 @@ Contraste mínimo WCAG AA. Atenção: texto branco sobre amarelo e amarelo sobre
 | 08/12/2026 | B7 | 📦 entregue | O limite de uso do Antigravity voltou e ele fez a tarefa sozinho, com o pedido que já estava no terminal. Sinal `docs/tarefas/B7-entrega.txt` e relatório `docs/tarefas/B7-relatorio.md` |
 | 09/12/2026 | B7 | 🔁 devolvido | Testado pelo Orquestrador no Supabase local. Passou: `db reset` com 15 migrations; `test db` com 7 arquivos e 79 testes (`01` a `06` sem alteração); script da API duas vezes, 317 de 317, banco como o seed; função nova em `public`, `private` e esquema novo nasce sem `EXECUTE` para `anon` e `authenticated`; pela API, reenvio com `x-upsert: true`, `PUT`, URL assinada de envio com upsert, mover e copiar sobre arquivo existente foram recusados e o arquivo ficou igual byte a byte; com cada correção desfeita o `07` falhou (subteste 16; 17 e 18; 18); build de produção e 34 de 34 nos testes de ponta a ponta; `db lint`, `db advisors`, `lint` e `tsc` sem alerta; `database.ts` sem mudança. **Motivo da devolução:** o comentário da migration diz que função nova fica com `EXECUTE` para `postgres` e `service_role`; medido, `service_role` também fica sem. Só texto, nenhum SQL a mudar. Passos em `docs/tarefas/B7-devolucao.md` |
 | 09/12/2026 | Maestri | ⛔ bloqueado | Ao enviar a devolução da B7, o Maestri respondeu que o período de teste acabou e a área de trabalho está travada. `list`, `check`, notas e prévia dão a mesma resposta. A devolução não foi entregue; nota e prévia não foram atualizadas. Aguardando decisão do usuário (P16) |
+| 09/12/2026 | V1 | 🔨 feito, aguardando aceite | Fase 5 criada (V1, V2, V4); o total passa de 29 para 32 tarefas. A partir daqui o Claude escreve o código (ver seção 1). V1 feita no ramo `visual-novo`, só local, em seis commits, com teste antes do código. Verificação completa duas vezes seguidas: lint e tipos limpos, 292 casos de unidade, build sem erro, 42 casos de ponta a ponta (34 antigos, sem nenhum ajuste, e 8 novos em `testes/e2e/visual.spec.ts`). Conferido no navegador em 375, 768 e 1280 px. Falta o aceite visual do usuário; juntar ao `main` só com o "pode" dele. Relatório em `docs/tarefas/V1-relatorio.md` |
