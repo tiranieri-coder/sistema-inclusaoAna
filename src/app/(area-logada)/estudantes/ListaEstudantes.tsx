@@ -7,6 +7,7 @@ import { CampoSelecao } from "@/components/ui/CampoSelecao";
 import { CampoTexto } from "@/components/ui/CampoTexto";
 import { Cartao } from "@/components/ui/Cartao";
 import { Etiqueta } from "@/components/ui/Etiqueta";
+import { Iniciais } from "@/components/ui/Iniciais";
 import { useFiltrosNaUrl } from "@/hooks/useFiltrosNaUrl";
 import {
   FILTROS_PADRAO,
@@ -176,16 +177,19 @@ function ItemEstudante({ estudante, query }: { estudante: Estudante; query: stri
   const href = `/estudantes/${estudante.id}${query ? `?${query}` : ""}`;
 
   return (
-    <li className="relative flex flex-col gap-3 rounded-xl border border-linha bg-branco p-4 shadow-sm transition-colors hover:border-azul sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <div className="flex min-w-0 flex-col gap-1">
-        {/* O link cobre o cartão inteiro (área de toque grande); o nome é o texto do link. */}
-        <Link
-          href={href}
-          className="link-cartao min-w-0 text-lg font-semibold break-words text-azul underline-offset-4 hover:underline"
-        >
-          {estudante.nome}
-        </Link>
-        <p className="text-texto-suave">{textoAnoTurma(estudante)}</p>
+    <li className="relative flex flex-col gap-3 rounded-xl border border-linha bg-branco p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-azul hover:shadow-md focus-within:border-azul focus-within:shadow-md sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <Iniciais nome={estudante.nome} />
+        <div className="flex min-w-0 flex-col gap-1">
+          {/* O link cobre o cartão inteiro (área de toque grande); o nome é o texto do link. */}
+          <Link
+            href={href}
+            className="link-cartao min-w-0 text-lg font-semibold break-words text-azul underline-offset-4 hover:underline"
+          >
+            {estudante.nome}
+          </Link>
+          <p className="text-texto-suave">{textoAnoTurma(estudante)}</p>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 sm:max-w-[50%] sm:justify-end">
