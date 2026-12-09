@@ -24,7 +24,7 @@ export default function PaginaEntrar({ searchParams }: PageProps<"/entrar">) {
         id="conteudo"
         className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8 sm:py-12"
       >
-        <Cartao className="flex flex-col gap-6">
+        <Cartao className="flex animate-entrada flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-bold text-texto">Entrar</h1>
             <p className="text-texto-suave">

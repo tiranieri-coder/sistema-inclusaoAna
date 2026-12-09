@@ -49,7 +49,7 @@ export function Aviso({
     <div
       id={id}
       role={papel}
-      className={`flex gap-3 rounded-lg border-l-4 px-4 py-3 ${estilos[tipo]}`}
+      className={`flex animate-aviso gap-3 rounded-lg border-l-4 px-4 py-3 ${estilos[tipo]}`}
     >
       <svg
         aria-hidden="true"

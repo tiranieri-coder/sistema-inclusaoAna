@@ -18,8 +18,9 @@ const estilos: Record<Variante, string> = {
 export const classesBotao = (variante: Variante = "primario", extra = "") =>
   [
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2",
-    "text-base font-semibold leading-tight transition-colors",
-    "disabled:cursor-not-allowed disabled:opacity-70",
+    "text-base font-semibold leading-tight",
+    "transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
+    "disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100",
     estilos[variante],
     extra,
   ].join(" ");

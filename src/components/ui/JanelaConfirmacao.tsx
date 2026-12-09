@@ -103,7 +103,7 @@ export function JanelaConfirmacao({
         if (ocupado) evento.preventDefault();
       }}
       onKeyDown={prenderTab}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-linha bg-branco p-0 text-texto shadow-xl backdrop:bg-texto/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-linha bg-branco p-0 text-texto shadow-xl backdrop:bg-texto/60 open:animate-janela backdrop:animate-fundo-janela"
     >
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <h2 id={idTitulo} className="text-xl font-bold break-words text-texto">

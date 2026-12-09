@@ -42,7 +42,7 @@ async function ConteudoNovo({ searchParams }: Pick<PageProps<"/estudantes/novo">
   if (opcoes.situacao === "sem-acesso") return null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex animate-entrada flex-col gap-6">
       <div>
         <LinkVoltar href={enderecoDaLista(filtros)} />
       </div>

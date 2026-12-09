@@ -59,7 +59,7 @@ async function ConteudoDaLista() {
 
   if (resultado.situacao === "erro") {
     return (
-      <div className="flex flex-col items-start gap-4">
+      <div className="flex animate-entrada flex-col items-start gap-4">
         <Aviso tipo="erro" anunciar>
           Não foi possível carregar os estudantes. Tente de novo.
         </Aviso>
@@ -78,28 +78,27 @@ async function ConteudoDaLista() {
     />
   );
 
-  if (resultado.dados.estudantes.length === 0) {
-    return (
-      <>
-        {tempoReal}
-        <Cartao className="flex flex-col items-center gap-3 py-12 text-center">
-        <IconeEstudantes />
-        <p className="text-lg font-semibold text-texto">
-          Ainda não há estudantes cadastrados.
-        </p>
-        <p className="max-w-sm text-texto-suave">
-          Quando um estudante for cadastrado, ele aparece aqui.
-        </p>
-        <LinkCadastrarSemFiltros />
-      </Cartao>
-      </>
-    );
-  }
-
+  // O contêiner animado é o mesmo nos dois casos (lista vazia ou não) e fica sempre na
+  // mesma posição: a entrada toca uma vez, e não de novo quando a lista muda.
   return (
     <>
       {tempoReal}
-      <ListaEstudantes dados={resultado.dados} />
+      <div className="animate-entrada">
+        {resultado.dados.estudantes.length === 0 ? (
+          <Cartao className="flex flex-col items-center gap-3 py-12 text-center">
+            <IconeEstudantes />
+            <p className="text-lg font-semibold text-texto">
+              Ainda não há estudantes cadastrados.
+            </p>
+            <p className="max-w-sm text-texto-suave">
+              Quando um estudante for cadastrado, ele aparece aqui.
+            </p>
+            <LinkCadastrarSemFiltros />
+          </Cartao>
+        ) : (
+          <ListaEstudantes dados={resultado.dados} />
+        )}
+      </div>
     </>
   );
 }

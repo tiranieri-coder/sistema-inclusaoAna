@@ -89,3 +89,35 @@ test("V-05 em 375 px não há rolagem horizontal na lista nem na ficha", async (
   }
   await pagina.setViewportSize({ width: 1280, height: 720 });
 });
+
+const entradas = () =>
+  document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith("entrada"))
+    .length;
+
+test("V-06 a tela entra animada e digitar na busca não repete a entrada", async () => {
+  await pagina.goto("/estudantes");
+  await expect(pagina.locator(".animate-entrada").filter({ visible: true })).not.toHaveCount(0);
+  await expect(pagina.getByText("Alice Exemplo Fictícia").filter({ visible: true })).toBeVisible();
+  await pagina.waitForFunction(
+    () =>
+      document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith("entrada"))
+        .length === 0,
+  );
+  await pagina.getByLabel("Buscar por nome").pressSequentially("Ali", { delay: 40 });
+  expect(await pagina.evaluate(entradas)).toBe(0);
+});
+
+test("V-07 com 'reduzir movimento' nada anima, nem o fundo da janela", async () => {
+  await pagina.emulateMedia({ reducedMotion: "reduce" });
+  await pagina.goto(`/estudantes/${ALICE}`);
+  await pagina.getByRole("button", { name: /Arquivar/ }).click();
+  const janela = pagina.getByRole("dialog", { name: "Arquivar este estudante?" });
+  await expect(janela).toBeVisible();
+  const duracoes = await janela.evaluate((el) => [
+    getComputedStyle(el).animationDuration,
+    getComputedStyle(el, "::backdrop").animationDuration,
+  ]);
+  for (const d of duracoes) expect(parseFloat(d)).toBeLessThan(0.001);
+  await janela.getByRole("button", { name: "Cancelar" }).click();
+  await pagina.emulateMedia({ reducedMotion: null });
+});

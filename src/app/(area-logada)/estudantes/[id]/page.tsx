@@ -80,7 +80,7 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
 
   if (resultado.situacao === "erro") {
     return (
-      <div className="flex flex-col items-start gap-6">
+      <div className="flex animate-entrada flex-col items-start gap-6">
         <LinkVoltar href={voltar} />
         <h1 className="text-2xl font-bold text-texto sm:text-3xl">Ficha do estudante</h1>
         <Aviso tipo="erro" anunciar>
@@ -95,7 +95,7 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
 
   if (!ficha) {
     return (
-      <div className="flex flex-col items-start gap-6">
+      <div className="flex animate-entrada flex-col items-start gap-6">
         <LinkVoltar href={voltar} />
         <Cartao className="flex w-full flex-col gap-3">
           <h1 className="text-2xl font-bold text-texto">Estudante não encontrado</h1>
@@ -115,40 +115,45 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <LinkVoltar href={voltar} />
+      {/*
+        Movimento: o topo (voltar, aviso, cartão, abas) entra uma vez, quando a ficha abre.
+        O conteúdo da aba é um irmão, com `key`: só ele é remontado (e anima) ao trocar de
+        aba. Irmãos, e não um dentro do outro, para os dois deslizes não se somarem.
+      */}
+      <div className="flex animate-entrada flex-col gap-6">
+        <div>
+          <LinkVoltar href={voltar} />
+        </div>
+        <AvisoDaUrl avisos={AVISOS} />
+
+        <CartaoDoEstudante
+          ficha={ficha}
+          hrefEditar={aba === "dados" ? null : enderecoDaAba("dados")}
+        />
+
+        <Abas
+          rotulo="Partes da ficha"
+          abas={[
+            { rotulo: "Dados", href: enderecoDaAba("dados"), atual: aba === "dados" },
+            {
+              rotulo: "Adaptações",
+              href: enderecoDaAba("adaptacoes"),
+              atual: aba === "adaptacoes",
+            },
+            {
+              rotulo: "Avaliações",
+              href: enderecoDaAba("avaliacoes"),
+              atual: aba === "avaliacoes",
+            },
+          ]}
+        />
       </div>
-      <AvisoDaUrl avisos={AVISOS} />
 
-      <CartaoDoEstudante
-        ficha={ficha}
-        hrefEditar={aba === "dados" ? null : enderecoDaAba("dados")}
-      />
-
-      <Abas
-        rotulo="Partes da ficha"
-        abas={[
-          { rotulo: "Dados", href: enderecoDaAba("dados"), atual: aba === "dados" },
-          {
-            rotulo: "Adaptações",
-            href: enderecoDaAba("adaptacoes"),
-            atual: aba === "adaptacoes",
-          },
-          {
-            rotulo: "Avaliações",
-            href: enderecoDaAba("avaliacoes"),
-            atual: aba === "avaliacoes",
-          },
-        ]}
-      />
-
-      {aba === "dados" && <AbaDados ficha={ficha} filtros={filtrosDaLista} />}
-      {aba === "adaptacoes" && (
-        <ConteudoAdaptacoes ficha={ficha} />
-      )}
-      {aba === "avaliacoes" && (
-        <ConteudoAvaliacoes ficha={ficha} />
-      )}
+      <div key={aba} className="animate-entrada-aba">
+        {aba === "dados" && <AbaDados ficha={ficha} filtros={filtrosDaLista} />}
+        {aba === "adaptacoes" && <ConteudoAdaptacoes ficha={ficha} />}
+        {aba === "avaliacoes" && <ConteudoAvaliacoes ficha={ficha} />}
+      </div>
     </div>
   );
 }
