@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-export type Aba = { rotulo: string; href: string; atual: boolean };
+/** `id`: só quando outro componente precisa levar o foco a esta aba. */
+export type Aba = { rotulo: string; href: string; atual: boolean; id?: string };
 
 /**
  * Abas que mudam o endereço (cada aba é um link). Por isso não usam o padrão
@@ -14,6 +15,7 @@ export function Abas({ rotulo, abas }: { rotulo: string; abas: Aba[] }) {
         {abas.map((aba) => (
           <li key={aba.href}>
             <Link
+              id={aba.id}
               href={aba.href}
               scroll={false}
               aria-current={aba.atual ? "page" : undefined}

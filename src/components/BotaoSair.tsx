@@ -11,8 +11,8 @@ import { Botao } from "./ui/Botao";
  * /entrar/sair, que encerra a sessão, apaga os cookies e leva a /entrar. Por ser um
  * formulário comum, o navegador troca o documento inteiro: nada da área logada fica
  * na página nova (ver SaidaDaAreaLogada.tsx).
+ * `compacto`: no cabeçalho, ao lado do nome. Sem ele, ocupa a largura toda.
  */
-/** `compacto`: no cabeçalho, ao lado do nome. Sem ele, ocupa a largura toda. */
 export function BotaoSair({ compacto = false }: { compacto?: boolean }) {
   const [saindo, setSaindo] = useState(false);
   return (

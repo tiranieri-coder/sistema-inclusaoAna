@@ -19,7 +19,13 @@ export const classesBotao = (variante: Variante = "primario", extra = "") =>
   [
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 px-5 py-2",
     "text-base font-semibold leading-tight",
-    "transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
+    // O Tailwind 4 afunda o botão pela propriedade `scale` (não por `transform`).
+    // Só afunda para quem não pediu "reduzir movimento".
+    "transition-[color,background-color,border-color,scale] duration-150 motion-safe:active:scale-[0.98]",
+    // Enquanto está afundado, o botão fica menor que a área onde a pessoa apertou: quem
+    // aperta bem na borda soltaria o clique fora dele. Esta área invisível, só durante o
+    // aperto, cobre o tamanho original.
+    "relative active:after:absolute active:after:-inset-[3%] active:after:content-['']",
     "disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100",
     estilos[variante],
     extra,

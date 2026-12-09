@@ -24,4 +24,16 @@ describe("iniciais", () => {
   it("I-07 pega o caractere inteiro, não meio par substituto", () => {
     expect(iniciais("😀lia Souza")).toBe("😀S");
   });
+  it("I-08 caractere invisível colado no nome não vira inicial", () => {
+    expect(iniciais("\u200BAna Souza")).toBe("AS");
+    expect(iniciais("\u202AAna")).toBe("A");
+  });
+  it("I-09 acento decomposto (texto colado de PDF) continua na letra", () => {
+    expect(iniciais("E\u0301rica Lima")).toBe("ÉL");
+  });
+  it("I-10 pontuação não vira inicial", () => {
+    expect(iniciais("João Pedro (JP)")).toBe("JJ");
+    expect(iniciais("Ana -")).toBe("A");
+    expect(iniciais("--- ...")).toBe("?");
+  });
 });

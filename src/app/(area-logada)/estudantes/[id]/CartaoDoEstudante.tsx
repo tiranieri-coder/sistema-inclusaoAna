@@ -1,30 +1,36 @@
-import Link from "next/link";
-import { classesBotao } from "@/components/ui/Botao";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Iniciais } from "@/components/ui/Iniciais";
 import type { Ficha } from "@/lib/estudantes/dados";
 import { textoAnoTurma } from "@/lib/estudantes/tipos";
+import { LinkEditarDados } from "./LinkEditarDados";
 
 /**
  * Cartão no topo da ficha, igual em todas as abas: iniciais, nome (o h1 da página),
  * começo das observações, ano/turma e necessidades.
  * `hrefEditar` é `null` quando a aba Dados já está aberta: aí o botão não aparece.
+ * `idDaAbaDados` é o id do link da aba "Dados", que recebe o foco depois do botão.
  */
 export function CartaoDoEstudante({
   ficha,
   hrefEditar,
+  idDaAbaDados,
 }: {
   ficha: Ficha;
   hrefEditar: string | null;
+  idDaAbaDados: string;
 }) {
   const { estudante } = ficha;
   const resumo = ficha.observacoes?.trim();
 
   return (
-    <div className="flex flex-wrap gap-4 rounded-2xl border border-linha bg-branco p-5 shadow-sm sm:p-6">
+    <div
+      data-parte="cartao-do-estudante"
+      className="flex flex-wrap gap-4 rounded-2xl border border-linha bg-branco p-5 shadow-sm sm:p-6"
+    >
       <Iniciais nome={estudante.nome} tamanho="grande" />
 
-      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-2">
+      {/* Sem largura mínima: no celular o nome fica ao lado das iniciais e quebra em linhas. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h1 className="text-2xl font-bold break-words text-texto sm:text-3xl">
           {estudante.nome}
         </h1>
@@ -51,13 +57,7 @@ export function CartaoDoEstudante({
 
       {hrefEditar && (
         <div className="w-full sm:w-auto">
-          <Link
-            href={hrefEditar}
-            scroll={false}
-            className={classesBotao("secundario", "w-full sm:w-auto")}
-          >
-            Editar dados
-          </Link>
+          <LinkEditarDados href={hrefEditar} idDoFoco={idDaAbaDados} />
         </div>
       )}
     </div>

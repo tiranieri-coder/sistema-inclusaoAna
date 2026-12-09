@@ -30,11 +30,12 @@ export const metadata: Metadata = { title: "Ficha do estudante" };
 export const instant = false;
 
 /**
- * Tempo real: cada aba ouve as tabelas dela mais as do cabeçalho (alunos e
- * aluno_matriculas), sempre filtrando pelo estudante desta ficha. Um só ouvinte por
- * tela (o da aba aberta): no máximo um anúncio por atualização.
- * O cartão do estudante aparece em todas as abas e mostra necessidades e observações,
- * então todas escutam também aluno_deficiencias e deficiencias.
+ * Tempo real: cada aba ouve as tabelas dela mais as do cartão do estudante, sempre
+ * filtrando pelo estudante desta ficha. Um só ouvinte por tela (o da aba aberta): no
+ * máximo um anúncio por atualização.
+ * O cartão aparece em todas as abas e mostra nome, ano/turma, necessidades e
+ * observações; por isso as tabelas dele são alunos, aluno_matriculas,
+ * aluno_deficiencias e deficiencias.
  */
 const CABECALHO = ["alunos", "aluno_matriculas", "aluno_deficiencias", "deficiencias"];
 const TABELAS_DADOS = [...CABECALHO, "anos_series"];
@@ -106,6 +107,8 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
   }
 
   const { estudante } = ficha;
+  // Único por estudante: o Next pode manter outra ficha escondida no mesmo documento.
+  const idDaAbaDados = `aba-dados-${estudante.id}`;
   const enderecoDaAba = (nome: NomeAba) => {
     const p = new URLSearchParams(filtrosDaLista);
     if (nome !== "dados") p.set("aba", nome);
@@ -129,12 +132,18 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
         <CartaoDoEstudante
           ficha={ficha}
           hrefEditar={aba === "dados" ? null : enderecoDaAba("dados")}
+          idDaAbaDados={idDaAbaDados}
         />
 
         <Abas
           rotulo="Partes da ficha"
           abas={[
-            { rotulo: "Dados", href: enderecoDaAba("dados"), atual: aba === "dados" },
+            {
+              rotulo: "Dados",
+              href: enderecoDaAba("dados"),
+              atual: aba === "dados",
+              id: idDaAbaDados,
+            },
             {
               rotulo: "Adaptações",
               href: enderecoDaAba("adaptacoes"),

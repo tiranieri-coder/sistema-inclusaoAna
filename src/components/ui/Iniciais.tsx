@@ -19,6 +19,7 @@ export function Iniciais({
   return (
     <span
       aria-hidden="true"
+      data-parte="iniciais"
       className={`inline-flex shrink-0 items-center justify-center rounded-full bg-azul-claro font-bold text-azul ${medidas[tamanho]}`}
     >
       {iniciais(nome)}

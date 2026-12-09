@@ -177,7 +177,7 @@ function ItemEstudante({ estudante, query }: { estudante: Estudante; query: stri
   const href = `/estudantes/${estudante.id}${query ? `?${query}` : ""}`;
 
   return (
-    <li className="relative flex flex-col gap-3 rounded-xl border border-linha bg-branco p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-azul hover:shadow-md focus-within:border-azul focus-within:shadow-md sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+    <li className="relative flex flex-col gap-3 rounded-xl border border-linha bg-branco p-4 shadow-sm transition-[border-color,box-shadow,translate] duration-150 hover:border-azul hover:shadow-md focus-within:border-azul motion-safe:hover:-translate-y-px motion-safe:focus-within:-translate-y-px focus-within:shadow-md sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div className="flex min-w-0 items-center gap-3">
         <Iniciais nome={estudante.nome} />
         <div className="flex min-w-0 flex-col gap-1">
