@@ -7,7 +7,6 @@ import { Aviso } from "@/components/ui/Aviso";
 import { BotaoTentarDeNovo } from "@/components/ui/BotaoTentarDeNovo";
 import { Cartao } from "@/components/ui/Cartao";
 import { Carregando } from "@/components/ui/Carregando";
-import { Etiqueta } from "@/components/ui/Etiqueta";
 import {
   carregarAdaptacoes,
   carregarAvaliacoes,
@@ -16,13 +15,13 @@ import {
   type Ficha,
 } from "@/lib/estudantes/dados";
 import { enderecoDaLista, lerFiltros, montarQuery } from "@/lib/estudantes/filtros";
-import { textoAnoTurma } from "@/lib/estudantes/tipos";
 import { FormularioEstudante } from "../FormularioEstudante";
 import { assinatura } from "../assinatura";
 import { LinkVoltar } from "../LinkVoltar";
 import { AbaAdaptacoes } from "./AbaAdaptacoes";
 import { AbaAvaliacoes } from "./AbaAvaliacoes";
 import { AcoesDoCadastro } from "./AcoesDoCadastro";
+import { CartaoDoEstudante } from "./CartaoDoEstudante";
 
 export const metadata: Metadata = { title: "Ficha do estudante" };
 
@@ -34,9 +33,11 @@ export const instant = false;
  * Tempo real: cada aba ouve as tabelas dela mais as do cabeçalho (alunos e
  * aluno_matriculas), sempre filtrando pelo estudante desta ficha. Um só ouvinte por
  * tela (o da aba aberta): no máximo um anúncio por atualização.
+ * O cartão do estudante aparece em todas as abas e mostra necessidades e observações,
+ * então todas escutam também aluno_deficiencias e deficiencias.
  */
-const CABECALHO = ["alunos", "aluno_matriculas"];
-const TABELAS_DADOS = [...CABECALHO, "aluno_deficiencias", "anos_series", "deficiencias"];
+const CABECALHO = ["alunos", "aluno_matriculas", "aluno_deficiencias", "deficiencias"];
+const TABELAS_DADOS = [...CABECALHO, "anos_series"];
 const TABELAS_ADAPTACOES = [...CABECALHO, "adaptacoes", "disciplinas"];
 const TABELAS_AVALIACOES = [...CABECALHO, "avaliacoes", "disciplinas"];
 
@@ -52,7 +53,7 @@ const AVISOS = {
   },
 } as const;
 
-/** Ficha do estudante: abas "Dados" e "Adaptações" (a aba aberta fica no endereço). */
+/** Ficha do estudante: cartão no topo e abas (a aba aberta fica no endereço). */
 export default function PaginaFicha({ params, searchParams }: PageProps<"/estudantes/[id]">) {
   return (
     <Suspense
@@ -119,15 +120,10 @@ async function ConteudoFicha({ params, searchParams }: PageProps<"/estudantes/[i
       </div>
       <AvisoDaUrl avisos={AVISOS} />
 
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold break-words text-texto sm:text-3xl">
-          {estudante.nome}
-        </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-lg text-texto-suave">{textoAnoTurma(estudante)}</p>
-          {!estudante.ativo && <Etiqueta tipo="arquivado">Arquivado</Etiqueta>}
-        </div>
-      </div>
+      <CartaoDoEstudante
+        ficha={ficha}
+        hrefEditar={aba === "dados" ? null : enderecoDaAba("dados")}
+      />
 
       <Abas
         rotulo="Partes da ficha"
@@ -213,7 +209,11 @@ async function ConteudoAdaptacoes({ ficha }: { ficha: Ficha }) {
       <TempoReal
         tabelas={TABELAS_ADAPTACOES}
         alunoId={alunoId}
-        assinatura={assinatura({ cabecalho: ficha.estudante, dados: resultado.dados })}
+        assinatura={assinatura({
+          cabecalho: ficha.estudante,
+          observacoes: ficha.observacoes,
+          dados: resultado.dados,
+        })}
         mensagem="A ficha foi atualizada."
       />
       <AbaAdaptacoes
@@ -238,6 +238,7 @@ async function ConteudoAvaliacoes({ ficha }: { ficha: Ficha }) {
         alunoId={alunoId}
         assinatura={assinatura({
           cabecalho: ficha.estudante,
+          observacoes: ficha.observacoes,
           numero: ficha.numeroAvaliacoes,
           dados: resultado.dados,
         })}
