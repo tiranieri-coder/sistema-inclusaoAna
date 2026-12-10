@@ -185,6 +185,6 @@ A `key` da aba (`key={aba}`) só muda por navegação, então o código atual n�
 
 ## O que falta
 
-- O aceite visual do usuário, no site local.
-- Juntar ao `main` e enviar, o que publica em produção: só com o "pode" do usuário.
+- O aceite visual foi dado pelo usuário em 10/12/2026, no site local.
+- Escolher o destino do ramo: juntar ao `main`, abrir um Pull Request ou deixar como está. Enviar o `main` publica em produção: só com o "pode" do usuário.
 - A B7 continua devolvida e fora deste ramo; os arquivos dela não foram tocados.
