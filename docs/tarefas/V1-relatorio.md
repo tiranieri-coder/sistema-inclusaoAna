@@ -2,7 +2,7 @@
 
 **De:** Claude · **Para:** equipe de TI · **Data:** 09/12/2026
 
-Ramo `visual-novo`, só nesta máquina (nada foi enviado ao GitHub nem publicado).
+Feita no ramo `visual-novo` e juntada ao `main` local em 10/12/2026 (nada foi enviado ao GitHub nem publicado).
 Desenho: `docs/superpowers/specs/2026-12-09-visual-novo-e-movimento-design.md`.
 Plano: `docs/superpowers/plans/2026-12-09-visual-novo-e-movimento.md`.
 
@@ -186,5 +186,6 @@ A `key` da aba (`key={aba}`) só muda por navegação, então o código atual n�
 ## O que falta
 
 - O aceite visual foi dado pelo usuário em 10/12/2026, no site local.
-- Escolher o destino do ramo: juntar ao `main`, abrir um Pull Request ou deixar como está. Enviar o `main` publica em produção: só com o "pode" do usuário.
+- O ramo foi juntado ao `main` local em 10/12/2026 e apagado. Falta enviar o `main` ao GitHub, o que publica em produção: só com o "pode" do usuário. O envio leva junto os 22 commits anteriores que ainda não tinham sido enviados.
+- Os testes de ponta a ponta estouram o limite de 15 s quando a máquina fica sem memória (aconteceu em duas de cinco rodadas no `main`, com menos de 1 GB livre). Antes de rodar, vale fechar abas do navegador.
 - A B7 continua devolvida e fora deste ramo; os arquivos dela não foram tocados.
